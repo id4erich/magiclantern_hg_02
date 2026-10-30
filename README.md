@@ -50,8 +50,9 @@ Output: `platform/EOSM.202/magiclantern-crop_mood.*.EOSM202.zip`.
 
 ### Docs and testing
 
+- **Install and test guide: [docs/eosm-af-install-and-test.md](docs/eosm-af-install-and-test.md)**
 - Design: `docs/superpowers/specs/2026-10-30-eosm-af-design.md`
-- On-camera test checklist: `modules/af_eosm/TESTING.rst`
+- Short on-camera test checklist: `modules/af_eosm/TESTING.rst`
 - Host test for the module's decision logic:
   `gcc -Wall -Werror -o test_decide modules/af_eosm/test_decide.c modules/af_eosm/eosm_af_decide.c && ./test_decide`
 

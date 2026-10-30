@@ -70,6 +70,16 @@ int LensFocus2(int num_steps, int step_size)
     return lens_focus(num_steps, step_size, lens_focus_waitflag, lens_focus_delay*10);
 }
 
+// one step at a time; returns the signed number of steps actually moved (lens_focus only reports all-or-nothing)
+static int LensFocusCounted(int num_steps)
+{
+    int dir = SGN(num_steps);
+    int done = 0;
+    while (done != num_steps && LensFocus(dir))
+        done += dir;
+    return done;
+}
+
 static int focus_stack_enabled = 0;
 //~ CONFIG_INT( "focus.stack", focus_stack_enabled, 0);
 
@@ -368,10 +378,12 @@ static int focus_stack_check_stop()
 
 static void focus_stack_ensure_preconditions()
 {
+    /* waits on user action must be interruptible (MENU), otherwise shoot_task hangs here forever;
+     * job_state always clears by itself, and the final "reversing" move needs it clear */
     while (lens_info.job_state) msleep(100);
     if (!lv)
     {
-        while (!lv)
+        while (!lv && !focus_stack_check_stop())
         {
             focus_stack_check_stop();
             exit_play_qr_mode();
@@ -390,7 +402,7 @@ static void focus_stack_ensure_preconditions()
         #ifdef CONFIG_5D2
             set_expsim(1);
         #else
-            while (is_movie_mode())
+            while (is_movie_mode() && !focus_stack_check_stop())
             {
                 NotifyBox(2000, "Please switch to photo mode");
                 msleep(2000);
@@ -398,13 +410,20 @@ static void focus_stack_ensure_preconditions()
         #endif
     }
     
-    while (is_manual_focus())
+    while (is_manual_focus() && !focus_stack_check_stop())
     {
         NotifyBoxHide();
         NotifyBox(2000, "Please enable autofocus");
         msleep(2000);
     }
-    
+
+    while (is_continuous_af() && !focus_stack_check_stop())
+    {
+        NotifyBoxHide();
+        NotifyBox(2000, "Please disable continuous AF");
+        msleep(2000);
+    }
+
     msleep(300);
 
     if (fstack_zoom > 1) set_lv_zoom(fstack_zoom);
@@ -439,15 +458,18 @@ focus_stack(
     fstack_zoom = lv_dispsize; // if we start the focus stack zoomed in, keep this zoom level throughout the operation
     
     int focus_moved_total = 0;
+    int i = -1; // -1 = no picture taken yet (reported as "not completed")
+    int real_steps;
 
     if (pre_focus) {
         NotifyBox(1000, "Pre-focusing %d steps...", ABS(num_steps*pre_focus) );
         focus_stack_ensure_preconditions();
-        if (LensFocus(-num_steps*pre_focus) == 0) { beep(); return; }
-        focus_moved_total -= (num_steps*pre_focus);
+        int moved = LensFocusCounted(-num_steps*pre_focus);
+        focus_moved_total += moved;
+        // on failure, still reverse the partial move and restore the drive mode
+        if (moved != -num_steps*pre_focus) { beep(); goto end; }
     }
 
-    int i, real_steps;
     for( i=0 ; i < count ; i++ )
     {
         if (focus_stack_check_stop()) break;
@@ -484,13 +506,15 @@ focus_stack(
         }
         
         NotifyBox(1000, "Focusing %d steps...", ABS(real_steps)); msleep(500);
-        if (LensFocus(real_steps) == 0)
+        int moved = LensFocusCounted(real_steps);
+        focus_moved_total += moved;
+        if (moved != real_steps)
             break;
-        focus_moved_total += real_steps;
 
         if (focus_flash_delay) wait_notify(focus_flash_delay, "Delaying...");
     }
 
+end:
     msleep(1000);
     NotifyBoxHide();
 
@@ -498,7 +522,7 @@ focus_stack(
     if (focus_moved_total) {
         NotifyBox(1000, "Reversing %d steps...", ABS(focus_moved_total)); msleep(500);
         focus_stack_ensure_preconditions();
-        LensFocus(-focus_moved_total); 
+        LensFocusCounted(-focus_moved_total);
         NotifyBoxHide();
     }
     
@@ -679,11 +703,14 @@ lens_focus_start(
     give_semaphore( focus_task_sem );
 }
 
-static int queued_focus_steps = 0;
+static int queued_focus_steps = 0; // signed: opposite wheel clicks cancel out
 void lens_focus_enqueue_step(int dir)
 {
-    queued_focus_steps += ABS(dir);
-    lens_focus_start(SGN(dir));
+    queued_focus_steps += dir;
+    if (queued_focus_steps)
+        lens_focus_start(SGN(queued_focus_steps));
+    else
+        lens_focus_stop();
 }
 
 
@@ -691,9 +718,11 @@ void
 lens_focus_stop( void )
 {
     focus_task_dir_n_speedx = 0;
+    queued_focus_steps = 0;
 }
 
-static void
+// returns the signed number of steps actually moved
+static int
 rack_focus(
     int     speed,
     int     delta
@@ -706,29 +735,7 @@ rack_focus(
         delta
     );
 
-    if( speed <= 0 )
-        speed = 1;
-
-    int     speed_cmd = speed;
-
-    // If we are moving closer, invert the speed command
-    if( delta < 0 )
-    {
-        speed_cmd = -speed;
-        delta = -delta;
-    }
-
-    speed_cmd = speed_cmd > 0 ? 1 : -1;
-
-    while( delta )
-    {
-        delta --;
-
-        //~ bmp_printf(FONT_LARGE, os.x0 + 50, os.y0 + 50, "Rack Focus: %d%% ", ABS(delta0 - delta) * 100 / ABS(delta0));
-        
-        if (LensFocus( speed_cmd ) == 0) break;
-        //~ gui_hide_menu( 10 );
-    }
+    return LensFocusCounted(delta);
 }
 
 static void rack_focus_wait()
@@ -768,11 +775,13 @@ focus_task( void* unused )
             
             rack_focus_wait();
             //~ gui_hide_menu( 10 );
-            rack_focus(
+            int moved = rack_focus(
                 lens_focus_stepsize,
                 focus_rack_delta
             );
 
+            // focus_toggle already assumed a full move; on a partial one, the start point is only `moved` steps back
+            focus_task_delta = -moved;
             focus_rack_delta = 0;
 
             if (movie_started_by_ml)
@@ -799,7 +808,7 @@ focus_task( void* unused )
             
             if (queued_focus_steps)
             {
-                queued_focus_steps--;
+                queued_focus_steps -= SGN(f);
                 if (queued_focus_steps == 0) focus_task_dir_n_speedx = 0;
             }
         }

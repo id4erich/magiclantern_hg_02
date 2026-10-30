@@ -674,8 +674,17 @@ lens_focus(
     lv_focus_error = 0;
 
     if (!lv) return 0;
-    if (is_manual_focus()) return 0;
-    if (is_continuous_af()) return 0;
+    if (is_manual_focus())
+    {
+        NotifyBox(2000, "Focus: lens is in MF mode");
+        return 0;
+    }
+    if (is_continuous_af())
+    {
+        /* EOS M ships with these enabled; without a message, rack focus / focus stacking look dead */
+        NotifyBox(2000, "Focus: disable %s AF", is_movie_mode() ? "movie servo" : "continuous");
+        return 0;
+    }
 
     if (num_steps < 0)
     {
@@ -728,7 +737,10 @@ lens_focus(
                 /* also wait for confirmation from PROP_LV_FOCUS_DONE */
                 lens_focus_wait();
 #endif
-                
+
+                /* don't keep sending unconfirmed steps after a timeout or soft limit */
+                if (lv_focus_error) break;
+
                 /* also wait a little more if user want so (for really stubborn lenses) */
                 if (extra_delay)
                 {
@@ -755,6 +767,12 @@ lens_focus(
                 /* open-loop delay, without waiting for confirmation; at least 10ms */
                 msleep(MAX(10, extra_delay));
             }
+        }
+        else
+        {
+            /* step skipped (e.g. picture being taken); report it, so callers don't count it as moved */
+            lv_focus_error = 1;
+            break;
         }
     }
 

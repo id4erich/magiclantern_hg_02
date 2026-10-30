@@ -25,6 +25,7 @@ static CONFIG_INT("eosm_af.enabled", eosm_af_enabled, 0);
 static CONFIG_INT("eosm_af.keys",    eosm_af_keys, 1);       // 0 = OFF, 1 = Left/Right, 2 = Up/Down
 static CONFIG_INT("eosm_af.x1",      eosm_af_x1, 1);
 static CONFIG_INT("eosm_af.timeout", eosm_af_timeout, 15);   // 0.1 s units
+static CONFIG_INT("eosm_af.debug",   eosm_af_debug, 0);      // show received keys and state on screen
 
 static volatile int af_busy = 0;
 
@@ -32,6 +33,7 @@ static void eosm_af_task(void * unused)
 {
     int old_zoom = lv_dispsize;
     set_lv_zoom(1);
+    if (eosm_af_debug) NotifyBox(2000, "AF task: zoom %d -> %d", old_zoom, lv_dispsize);
 
     /* set_lv_zoom sleeps; recording may have started meanwhile - never half-press in x5 while recording */
     if (RECORDING || !lv)
@@ -51,6 +53,7 @@ static void eosm_af_task(void * unused)
         msleep(20);
     }
     SW1(0, 0);
+    if (eosm_af_debug) NotifyBox(3000, "AF task: confirmed %d, zoom now %d", confirmed, lv_dispsize);
 
     if (!recording)
     {
@@ -93,6 +96,10 @@ static unsigned int eosm_af_keypress_cbr(unsigned int key)
         .menu_shown    = gui_menu_shown(),
         .x1_switch     = eosm_af_x1,
     };
+
+    if (eosm_af_debug && key)
+        NotifyBox(3000, "key %d z%d mf%d caf%d mov%d menu%d rec%d busy%d",
+            key, s.lv_zoom, s.manual_focus, s.continuous_af, s.movie_mode, s.menu_shown, s.recording, af_busy);
 
     if (key == MODULE_KEY_PRESS_HALFSHUTTER)
     {
@@ -170,6 +177,13 @@ static struct menu_entry eosm_af_menu[] =
                 .update  = eosm_af_timeout_update,
                 .help    = "How long to wait for focus confirmation in x1.",
             },
+            {
+                .name    = "Debug keys",
+                .priv    = &eosm_af_debug,
+                .max     = 1,
+                .help    = "Show each key the module receives and its state (for bug reports).",
+                .help2   = "key: 1=half-press, 12=up, 15=right, 16=left, 19=down.",
+            },
             MENU_EOL
         },
     },
@@ -200,4 +214,5 @@ MODULE_CONFIGS_START()
     MODULE_CONFIG(eosm_af_keys)
     MODULE_CONFIG(eosm_af_x1)
     MODULE_CONFIG(eosm_af_timeout)
+    MODULE_CONFIG(eosm_af_debug)
 MODULE_CONFIGS_END()

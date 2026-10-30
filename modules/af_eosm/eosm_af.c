@@ -1,6 +1,9 @@
 /**
  * EOS M AF: one-shot AF in crop_rec presets (x5 preview), arrow-key focus drive while recording.
  * See docs/superpowers/specs/2026-10-30-eosm-af-design.md
+ *
+ * Module name is af_eosm on purpose: modules get keys in alphabetical order, and crop_rec
+ * swallows unassigned arrows while recording in x5, so we must see them first.
  */
 
 #include <module.h>
@@ -29,6 +32,14 @@ static void eosm_af_task(void * unused)
 {
     int old_zoom = lv_dispsize;
     set_lv_zoom(1);
+
+    /* set_lv_zoom sleeps; recording may have started meanwhile - never half-press in x5 while recording */
+    if (RECORDING || !lv)
+    {
+        af_busy = 0;
+        return;
+    }
+
     SW1(1, 0);
 
     int confirmed = 0;
@@ -133,7 +144,7 @@ static struct menu_entry eosm_af_menu[] =
         .max        = 1,
         .update     = eosm_af_update,
         .depends_on = DEP_LIVEVIEW | DEP_MOVIE_MODE,
-        .help       = "Set crop_rec Customize buttons: same arrows and Half-Shutter OFF.",
+        .help       = "Keys used here override crop_rec Customize buttons.",
         .help2      = "Don't combine with mlv_lite Rec trigger = Half-shutter.",
         .children   = (struct menu_entry[])
         {

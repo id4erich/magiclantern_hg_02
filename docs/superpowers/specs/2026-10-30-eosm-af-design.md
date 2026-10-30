@@ -1,5 +1,7 @@
 # eosm_af — EOS M 녹화용 AF / 수동 초점 모듈 설계
 
+> 구현 후 변경: 모듈 파일 이름은 `af_eosm`(디렉터리 `modules/af_eosm`)이다. 모듈은 이름순으로 키를 받는데, crop_rec가 녹화 중 x5에서 지정되지 않은 방향키를 막기 때문에 crop_rec보다 먼저 키를 받아야 한다. 이 모듈이 쓰는 키는 crop_rec Customize buttons 설정보다 우선한다.
+
 - 작성일: 2026-10-30
 - 대상: Canon EOS M (EOSM.202), Danne 저장소 `dannephoto/magiclantern_hg_02` (커밋 `7a401f7`)
 - 상태: 사용자 검토 대기

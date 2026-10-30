@@ -19,7 +19,7 @@ ML_MODULES ?= \
 	selftest \
 	adv_int \
 	crop_rec \
-	eosm_af \
+	af_eosm \
 	edmac \
     sd_uhs \
     hdmi_out \

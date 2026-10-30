@@ -780,8 +780,8 @@ focus_task( void* unused )
                 focus_rack_delta
             );
 
-            // focus_toggle already assumed a full move; on a partial one, the start point is only `moved` steps back
-            focus_task_delta = -moved;
+            // focus_task_delta = displacement from the stored point; on a partial move, only what we actually travelled
+            focus_task_delta = moved;
             focus_rack_delta = 0;
 
             if (movie_started_by_ml)

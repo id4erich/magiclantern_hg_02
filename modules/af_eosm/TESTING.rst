@@ -27,6 +27,7 @@ Still to check:
 - Black screen after power on. Five starts were logged, two of them black: display on,
   24 fps, but average brightness below 1 after the last switch to x5 (a dark scene gives 3).
   Good starts have the same zoom changes and timing; waiting 0.4 s between them did not
-  help. crop_rec now switches again when the picture is 0 for a second. Check with
+  help. crop_rec now switches again when the picture is 0 for a second. With that version,
+  12 more logged starts were all good, so the recovery itself has never run yet. Check with
   Boot log ON: does "black picture, switching again" bring Y back above 0? Compare the
   registers in B*.REG (black) and G*.REG (good).

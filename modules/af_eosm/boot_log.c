@@ -59,7 +59,7 @@ static void add(const char * line)
 
 /* Canon keeps a copy of all image processing registers in RAM; shamem_read looks them up there,
  * using the lower 18 bits of the address. Save it to compare a black picture with a good one. */
-static void dump_registers(char kind)
+static void dump_registers(const char * kind)
 {
     static uint32_t chunk[1024];
     static volatile int busy = 0;
@@ -69,7 +69,7 @@ static void dump_registers(char kind)
     char name[40];
     struct tm now;
     LoadCalendarFromRTC(&now);
-    snprintf(name, sizeof(name), "ML/LOGS/%c%02d%02d%02d.REG", kind, now.tm_hour, now.tm_min, now.tm_sec);
+    snprintf(name, sizeof(name), "ML/LOGS/%s%02d%02d%02d.REG", kind, now.tm_hour, now.tm_min, now.tm_sec);
 
     FILE * f = FIO_CreateFile(name);
     if (f)
@@ -91,7 +91,7 @@ static volatile int black_screens = 0;
 int eosm_boot_log_black_screen()
 {
     if (!running) return 0;
-    if (!black_screens) dump_registers('B');
+    if (!black_screens) dump_registers("B");
     black_screens++;
     return 1;
 }
@@ -153,7 +153,7 @@ static void boot_log_task(void * unused)
         /* reference: the same preset with a good picture */
         if (!good_saved && t - start >= 5000 && lv_dispsize == 5 && crop_rec_picture_brightness() > 0)
         {
-            dump_registers('G');
+            dump_registers("G");
             good_saved = 1;
         }
 

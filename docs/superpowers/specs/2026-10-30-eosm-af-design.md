@@ -11,8 +11,8 @@
 
 > **Changed after the first camera test (EOS M, 15-45 STM, 4.2K 1x3):** AF works in x5 and
 > the x1 switch has no effect, so it is off by default. Left sends the half-shutter code
-> and Right a generic code, so manual focus uses the dial (while recording by default) or
-> Up/Down instead. AF while recording is opt-in and works once mlv_lite
+> and Right a generic code, and the dial gives no reaction, so manual focus uses
+> Up/Down (while recording by default). AF while recording is opt-in and works once mlv_lite
 > "Small hacks" is off and crop_rec brightens with the EVF method; both modules now ask
 > `eosm_af_rec_active()` (weak, 0 without af_eosm), so crop_rec and mlv_lite are modified. Where sections 3 and 4
 > differ, this note and `modules/af_eosm/` are current.

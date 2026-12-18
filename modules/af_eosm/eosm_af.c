@@ -1,5 +1,5 @@
 /**
- * EOS M AF: one-shot AF in crop_rec presets (x5 preview), dial focus drive while recording.
+ * EOS M AF: one-shot AF in crop_rec presets (x5 preview), Up/Down focus drive while recording.
  * See docs/superpowers/specs/2026-10-30-eosm-af-design.md
  *
  * Module name is af_eosm on purpose: modules get keys in alphabetical order, and crop_rec
@@ -35,7 +35,7 @@ int eosm_af_rec_active()
     return eosm_af_enabled && eosm_af_rec && !is_manual_focus();
 }
 
-enum { KEYS_OFF, KEYS_DIAL_REC, KEYS_UP_DOWN, KEYS_DIAL };
+enum { KEYS_OFF, KEYS_UP_DOWN_REC, KEYS_UP_DOWN, KEYS_DIAL };
 
 static volatile int af_busy = 0;
 static volatile int af_result = -1;  // -1 = pending, 0 = focused, other = failed
@@ -131,25 +131,29 @@ static void eosm_af_task(void * unused)
 /* Left and Right can't be used: in LiveView, EOS M sends them as half-shutter (AE lock) and 0x54 (generic) */
 static int focus_dir(unsigned int key)
 {
-    if (eosm_af_keys == KEYS_DIAL || (eosm_af_keys == KEYS_DIAL_REC && RECORDING))
-    {
-        if (key == MODULE_KEY_WHEEL_LEFT)  return -1;
-        if (key == MODULE_KEY_WHEEL_RIGHT) return  1;
-    }
-    else if (eosm_af_keys == KEYS_UP_DOWN)
+    /* a short press on Down arrives here on release; holding it still opens the ML menu */
+    if (eosm_af_keys == KEYS_UP_DOWN || (eosm_af_keys == KEYS_UP_DOWN_REC && RECORDING))
     {
         if (key == MODULE_KEY_PRESS_DOWN)  return -1;
         if (key == MODULE_KEY_PRESS_UP)    return  1;
     }
+    else if (eosm_af_keys == KEYS_DIAL)
+    {
+        if (key == MODULE_KEY_WHEEL_LEFT)  return -1;
+        if (key == MODULE_KEY_WHEEL_RIGHT) return  1;
+    }
     return 0;
 }
+
+/* sent all the time by Canon code; GMT_OLC_INFO_CHANGED from platform/EOSM.202/gui.h */
+#define GMT_OLC_INFO_CHANGED_EOSM 105
 
 /* debug only: log what the camera really sends, before translation */
 static unsigned int eosm_af_raw_cbr(unsigned int ctx)
 {
     struct event * event = (struct event *) ctx;
     int code = event->param;
-    if (eosm_af_enabled && eosm_af_debug && lv && !gui_menu_shown() && code >= 0 && code < 0x60)
+    if (eosm_af_enabled && eosm_af_debug && lv && !gui_menu_shown() && code >= 0 && code != GMT_OLC_INFO_CHANGED_EOSM)
         dbg_add(get_halfshutter_pressed() ? "%x*" : "%x", code);
     return 1;
 }
@@ -181,7 +185,7 @@ static unsigned int eosm_af_keypress_cbr(unsigned int key)
                 task_create("eosm_af_task", 0x1c, 0x1000, eosm_af_task, 0);
                 return 0;
             case EOSM_AF_BLOCK_MANUAL:
-                HINT(1500, eosm_af_keys == KEYS_UP_DOWN ? "Manual focus: use Up/Down" : eosm_af_keys ? "Manual focus: turn the dial" : "AF is blocked while recording");
+                HINT(1500, eosm_af_keys == KEYS_DIAL ? "Manual focus: turn the dial" : eosm_af_keys ? "Manual focus: use Up/Down" : "AF is blocked while recording");
                 return 0;
             default:
                 return 1;
@@ -236,7 +240,7 @@ static struct menu_entry eosm_af_menu[] =
                 .name    = "Manual focus keys",
                 .priv    = &eosm_af_keys,
                 .max     = 3,
-                .choices = CHOICES("OFF", "Dial (REC only)", "Up/Down", "Dial"),
+                .choices = CHOICES("OFF", "Up/Down (REC only)", "Up/Down", "Dial"),
                 .help    = "Drive the lens with these keys instead of their normal function.",
             },
             {

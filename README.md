@@ -7,7 +7,7 @@ This repository is a fork of Danne's Magic Lantern build
 All credit for Magic Lantern and the crop_rec / crop mood work goes to the original
 authors. This fork adds focus improvements for the **Canon EOS M** (EOSM.202) on the
 `eosm-af` branch. **On-camera testing has only started** (AF works
-before and while recording; dial lens drive does not work yet) — use at your own risk.
+before and while recording; the manual lens drive is not confirmed yet) — use at your own risk.
 
 ### Improvements in this fork
 
@@ -20,8 +20,8 @@ before and while recording; dial lens drive does not work yet) — use at your o
   option overrides them for the clip: mlv_lite "Small hacks" (stops Canon's LiveView tasks)
   and crop_rec "Brighten LV method" = AeWb (leaves the AF data too dark at 10-12 bit).
   Expect shorter recording times.
-- Manual focus drive: turn the dial while recording to move the lens ("Dial (REC only)",
-  the default), or use Up/Down or the dial all the time. Needs an electronic lens
+- Manual focus drive: Up/Down move the lens while recording ("Up/Down (REC only)", the
+  default); crop mood doesn't use these keys while recording. Needs an electronic lens
   (EF-M / STM) in AF mode and Movie Servo AF disabled. Left and Right can't be used: the
   EOS M doesn't send usable codes for them in LiveView.
 - All options are explained in [Menu settings](#menu-settings).
@@ -62,7 +62,7 @@ Works in movie mode LiveView. Default: OFF.
 | Option | Values | Default | What it does |
 |---|---|---|---|
 | **EOS M AF** | OFF / ON | OFF | Enables the module. OFF gives the stock behaviour. |
-| **Manual focus keys** | OFF / Dial (REC only) / Up/Down / Dial | Dial (REC only) | Keys that move the lens motor instead of doing their normal job. *Dial (REC only)* keeps the dial for exposure until you record. **The dial has not worked on camera so far.** Up/Down is untested, and Down is also the button that opens the ML menu when held. |
+| **Manual focus keys** | OFF / Up/Down (REC only) / Up/Down / Dial | Up/Down (REC only) | Keys that move the lens motor instead of doing their normal job. *REC only* keeps Up/Down for ISO until you record. Press Down briefly to focus; holding it still opens the ML menu. *Dial* had no effect on camera. **The lens drive is not confirmed on camera yet.** |
 | **Steps per press** | 1 - 20 | 1 | Lens steps per key press or dial click. One step may be too small to see; try 5 - 10. |
 | **AF while recording** | OFF / ON | OFF | ON: half-shutter runs Canon AF while recording in a crop preset. OFF: half-shutter is blocked while recording, so focus can't change by accident. ON lowers the card write speed, so clips may be shorter. |
 | **AF in crop (x1 switch)** | OFF / ON | OFF | Switches to the x1 view for AF before recording. It had no effect on camera and AF works without it; leave it OFF. |
@@ -75,7 +75,7 @@ On-screen messages:
 |---|---|
 | `AF OK` | Canon reported focus. |
 | `AF failed - focus manually` | Canon could not focus. Try a brighter or more detailed subject. |
-| `Manual focus: turn the dial` | Half-shutter was blocked because you are recording with AF while recording = OFF. |
+| `Manual focus: use Up/Down` | Half-shutter was blocked because you are recording with AF while recording = OFF. |
 | `Focus +5 (pos 123)` | A manual step was sent; `pos` is the lens position before it. |
 | `Set lens/camera to AF for ML focus drive` (menu) | The camera is in MF; neither AF nor the lens drive can work. |
 | `Disable Movie Servo AF` (menu) | Servo AF is on and blocks the lens drive. |

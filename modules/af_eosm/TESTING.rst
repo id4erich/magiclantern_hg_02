@@ -15,6 +15,7 @@ Seen on an EOS M with the 15-45 STM (4.2K 1x3 preset):
 
 Still to check, with Debug keys = ON:
 
-1. Manual focus keys = Dial, not recording: turning the dial must change "pos".
-2. Record RAW (mlv_lite) and turn the dial: no dropped frames, no stop.
+1. Record RAW (mlv_lite) and press Up/Down: "pos" must change, no dropped
+   frames, no stop. Holding Down must still open the ML menu.
+2. Manual focus keys = Dial: which codes appear when turning the dial, if any?
 3. AF while recording = ON: clip length, and corrupted frames in MLV App.

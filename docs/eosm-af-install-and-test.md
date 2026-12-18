@@ -1,7 +1,7 @@
 # EOS M: install and test guide (af_eosm build)
 
 > ⚠️ On-camera testing has only started: AF works in x5 before and while
-> recording. The dial lens drive does **not work yet**, and the effect on recording time and
+> recording. The Up/Down lens drive is **not confirmed yet**, and the effect on recording time and
 > frames is not measured. Keep your working card (e.g. Danne's official build)
 > untouched and use a **separate test SD card**. If anything goes wrong, just put the
 > old card back.
@@ -71,7 +71,7 @@ old settings from `ML/SETTINGS`.
 | Where | Value |
 |---|---|
 | Focus → **EOS M AF** | **ON** |
-| └ Manual focus keys | Dial (REC only); use Dial for T2 |
+| └ Manual focus keys | Up/Down (REC only); use Up/Down for T2 |
 | └ AF while recording | ON to use AF while recording |
 | └ AF in crop (x1 switch) | OFF |
 | └ Steps per press | 5-10 for testing (one step may be too small to see) |
@@ -95,14 +95,14 @@ Record each test as **pass / fail / different**. Screen recordings of failures h
 - Expected: (a) "Set lens/camera to AF for ML focus drive"; (b) "Disable Movie Servo AF".
   Restore the settings afterwards.
 
-**T2. Dial lens drive (before recording)**
-- Steps: Manual focus keys = Dial; turn the dial a few clicks each way.
-- Expected: "Focus +N (pos ...)" appears, pos changes between clicks, and the two
+**T2. Up/Down lens drive (before recording)**
+- Steps: Manual focus keys = Up/Down; press Up and Down briefly, a few times each.
+- Expected: "Focus +N (pos ...)" appears, pos changes between presses, and the two
   directions move focus opposite ways. If pos changes but focus looks the same, raise
-  Steps per press. Set Manual focus keys back to Dial (REC only) afterwards.
+  Steps per press. Set Manual focus keys back to Up/Down (REC only) afterwards.
 
-**T3. ★ Dial lens drive while recording (most important)**
-- Steps: 1080p (3x3) preset, record RAW for 30 s, turn the dial 5-10 clicks while recording.
+**T3. ★ Up/Down lens drive while recording (most important)**
+- Steps: 1080p (3x3) preset, record RAW for 30 s, press Up/Down 5-10 times while recording.
   Repeat with an x5 preset (e.g. 2.5K).
 - Expected: recording does not stop, the indicator never turns red (dropped frames),
   and the clip plays in MLV App without dropped or corrupted frames.
@@ -114,7 +114,7 @@ Record each test as **pass / fail / different**. Screen recordings of failures h
 
 **T5. Half-shutter in x5 while recording**
 - Steps (a): AF while recording = OFF, record RAW and half-press.
-- Expected (a): "Manual focus: turn the dial", recording continues.
+- Expected (a): "Manual focus: use Up/Down", recording continues.
 - Steps (b): AF while recording = ON, same again.
 - Expected (b): AF runs and shows "AF OK". Small hacks and Brighten LV method are overridden
   automatically, leave them at their defaults. Report how long the clip lasts and whether
@@ -138,7 +138,7 @@ Record each test as **pass / fail / different**. Screen recordings of failures h
 
 **T9. Module OFF**
 - Steps: set EOS M AF to OFF.
-- Expected: half-shutter and dial behave like the stock Danne build.
+- Expected: half-shutter and Up/Down behave like the stock Danne build.
 
 ## 5. If something goes wrong
 

@@ -5994,6 +5994,8 @@ int check_if_settings_changed()
     return 0;
 }
 
+#define LV_SETTLE_FRAMES 10     /* about 0.4 s at 24 fps; not tuned yet */
+
 /* when closing ML menu, check whether we need to refresh the LiveView */
 static unsigned int crop_rec_polling_cbr(unsigned int unused)
 {
@@ -6054,6 +6056,9 @@ static unsigned int crop_rec_polling_cbr(unsigned int unused)
                 gui_uilock(UILOCK_EVERYTHING);
                 int old_zoom = lv_dispsize;
                 set_zoom(lv_dispsize == 1 ? 5 : 1);
+                /* let LiveView settle before switching back; with 1 frame in between, the picture sometimes
+                 * stays black (seen at power on on EOS M: 1 -> 5 -> 1 -> 5 within 130 ms, then Y=0) */
+                wait_lv_frames(LV_SETTLE_FRAMES);
                 set_zoom(old_zoom);
                 gui_uilock(UILOCK_NONE);
                 info_led_off();

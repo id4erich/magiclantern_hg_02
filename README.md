@@ -100,10 +100,12 @@ recording OFF and focus before recording.
 
 #### Black screen after power on
 
-On some starts the screen stays black (also seen before this fork's changes); the cause is
-not known yet. Movie → Crop mood → **LV startup delay** *(advanced, default OFF)* waits 1.1 s
-before crop mood switches LiveView to x5. It is an experiment, not a confirmed fix. Neither
-this option nor the boot log is part of release v2.
+On some starts the screen stays black (also seen before this fork's changes). A boot log of
+such a start shows that the camera keeps running at 24 fps, but the picture is black right
+after crop mood switched LiveView x1 → x5 → x1 → x5 within 0.13 s. crop_rec now waits about
+0.4 s between the last two switches; whether this cures it is not confirmed yet.
+Movie → Crop mood → **LV startup delay** *(advanced, default OFF)* also waits 1.1 s before the
+first switch. None of this is part of release v2.
 
 ### Test results
 

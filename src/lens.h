@@ -138,8 +138,8 @@ struct prop_lv_lens
         uint32_t                off_0x14;
         uint32_t                off_0x18;
         uint32_t                off_0x1c;
-        uint16_t                off_0x20;
-        uint16_t                focus_pos;  // off_0x22; guess (not tested)
+        int16_t                 focus_pos;  // off_0x20; changes with AF (15-45 STM); off_0x22 is constant
+        uint16_t                off_0x22;
         uint32_t                off_0x24;
         uint32_t                off_0x28;
         uint16_t                off_0x2c;

@@ -225,22 +225,23 @@ static MENU_UPDATE_FUNC(eosm_af_timeout_update)
     MENU_SET_VALUE("%d.%ds", eosm_af_timeout / 10, eosm_af_timeout % 10);
 }
 
-/* Lens test: tries every way we have to move the lens and shows which bytes of PROP_LV_LENS react.
- * The EOS M layout of that property is a guess in lens.h, so focus_pos can't be trusted. */
+/* Lens test: tries every way we have to move the lens and shows how the lens position reacts.
+ *
+ * PROP_LV_LENS_DRIVE_REMOTE (lens_focus) is acknowledged on EOS M, but doesn't move EF-M lenses.
+ * Canon code turns it into PROP_LV_FOCUS { 1, step_hi, step_lo, 0xFF, 0xFF } with a step of only 1..3;
+ * the property itself takes 16 bits. Addresses are for firmware 2.0.2. */
+#define CANON_PROP_REQUEST_CHANGE   0xFF11FB04
+#define CANON_PROP_REQUEST_CHANGE_0 0xE92D43F8  /* first instruction, to make sure it's the right firmware */
+
 #define LENS_RAW_LEN 61     /* sizeof(struct prop_lv_lens) on EOS M */
-static uint8_t lens_raw[LENS_RAW_LEN];
-static uint8_t lens_base[LENS_RAW_LEN];
-static volatile uint8_t lens_moved[LENS_RAW_LEN];
+static volatile uint8_t lens_raw[LENS_RAW_LEN];
 static volatile int focus_done_count = 0;
 static volatile int focus_done_value = 0;
-static volatile int lens_test_running = 0;
 
 PROP_HANDLER(PROP_LV_LENS)
 {
-    if (!lens_test_running) return;
-    memcpy(lens_raw, buf, MIN(len, LENS_RAW_LEN));
-    for (int i = 0; i < LENS_RAW_LEN; i++)
-        if (lens_raw[i] != lens_base[i]) lens_moved[i] = 1;
+    for (int i = 0; i < MIN((int) len, LENS_RAW_LEN); i++)
+        lens_raw[i] = ((uint8_t *) buf)[i];
 }
 
 PROP_HANDLER(PROP_LV_FOCUS_DONE)
@@ -249,98 +250,98 @@ PROP_HANDLER(PROP_LV_FOCUS_DONE)
     focus_done_value = buf[0];
 }
 
-enum { TEST_IDLE, TEST_AF, TEST_NEAR, TEST_FAR, TEST_DIRECT, TEST_COUNT };
-static const char * const lens_test_names[TEST_COUNT] = { "idle", "AF", "+3", "-3", "direct" };
+/* offsets checked on camera: these change when Canon's AF moves the lens */
+static int lens_pos()  { return (lens_raw[0x20] << 8) | lens_raw[0x21]; }
+static int lens_dist() { return (lens_raw[0x30] << 8) | lens_raw[0x31]; }
 
-static int lens_test_step(int step)
+/* step: > 0 and < 0 are opposite directions; mode: 0xFF = same as Canon's remote drive, 7 = early ML */
+static void lens_drive_raw(int step, int mode)
 {
-    switch (step)
-    {
-        case TEST_AF:
-            af_result = -1;
-            SW1(1, 0);
-            for (int t = 0; t < 3000 && af_result < 0; t += 20) msleep(20);
-            SW1(0, 0);
-            return af_result;
-
-        case TEST_NEAR: return lens_focus( 5, 3, 1, 0);
-        case TEST_FAR:  return lens_focus(-5, 3, 1, 0);
-
-        case TEST_DIRECT:
-            /* same command, without the mirror / job state checks from lens_focus */
-            for (int i = 0; i < 5; i++)
-            {
-                int cmd = 3;
-                prop_request_change_wait(PROP_LV_LENS_DRIVE_REMOTE, &cmd, 4, 1000);
-                msleep(100);
-            }
-            return 0;
-    }
-    return 0;
+    void (*canon_prop_request_change)(unsigned, const void *, unsigned) = (void *) CANON_PROP_REQUEST_CHANGE;
+    uint8_t cmd[5] = { 1, (step >> 8) & 0xFF, step & 0xFF, mode, mode == 0xFF ? 0xFF : 0 };
+    canon_prop_request_change(PROP_LV_FOCUS, cmd, sizeof(cmd));
 }
+
+static const struct { const char * name; int step; int mode; } lens_tests[] = {
+    { "AF",     0,    0    },
+    { "C+16",   16,   0xFF }, { "C-16",  -16,  0xFF },
+    { "C+64",   64,   0xFF }, { "C-64",  -64,  0xFF },
+    { "C+256",  256,  0xFF }, { "C-256", -256, 0xFF },
+    { "M+64",   64,   7    }, { "M-64",  -64,  7    },
+    { "M+256",  256,  7    }, { "M-256", -256, 7    },
+};
 
 static void lens_test_task()
 {
-    static char lines[TEST_COUNT + 1][60];
+    static char lines[COUNT(lens_tests) + 1][60];
     char log[256];
 
     msleep(1000);
-    if (!lv || RECORDING || af_busy)
+    if (!lv || RECORDING || af_busy || is_manual_focus() || MEM(CANON_PROP_REQUEST_CHANGE) != CANON_PROP_REQUEST_CHANGE_0)
     {
-        NotifyBox(3000, "Lens test: LiveView, not recording");
+        NotifyBox(3000, "Lens test: LiveView, AF mode, not recording");
         return;
     }
 
     af_busy = 1;    /* our half-press must not be handled as a user request */
-    lens_test_running = 1;
-    msleep(500);
 
     FILE * f = FIO_CreateFile("ML/LOGS/LENSTEST.LOG");
-    snprintf(lines[0], sizeof(lines[0]), "mirror %d job %d status %d af %x caf %d",
-        mirror_down, lens_info.job_state, lv_focus_status, af_mode, is_continuous_af());
+    int works = -1;
 
-    for (int step = 0; step < TEST_COUNT; step++)
+    for (int i = 0; i < COUNT(lens_tests) && lv && !RECORDING; i++)
     {
-        NotifyBox(5000, "Lens test: %s", lens_test_names[step]);
-        memcpy(lens_base, lens_raw, LENS_RAW_LEN);
-        for (int i = 0; i < LENS_RAW_LEN; i++) lens_moved[i] = 0;
+        NotifyBox(5000, "Lens test: %s", lens_tests[i].name);
+        int pos = lens_pos();
+        int dist = lens_dist();
         focus_done_count = 0;
         focus_done_value = 0;
+        af_result = -1;
 
-        int ret = lens_test_step(step);
+        if (lens_tests[i].step == 0)
+        {
+            SW1(1, 0);
+            for (int t = 0; t < 3000 && af_result < 0; t += 20) msleep(20);
+            SW1(0, 0);
+        }
+        else
+        {
+            lens_drive_raw(lens_tests[i].step, lens_tests[i].mode);
+        }
+
+        /* let it finish; big moves may take a while */
         msleep(1000);
 
-        char * line = lines[step + 1];
-        int len = snprintf(line, sizeof(lines[0]), "%s: %d done %d/%x |",
-            lens_test_names[step], ret, focus_done_count, focus_done_value);
-        for (int i = 0; i < LENS_RAW_LEN && len < (int) sizeof(lines[0]) - 4; i++)
-            if (lens_moved[i]) len += snprintf(line + len, sizeof(lines[0]) - len, " %x", i);
+        int moved = lens_pos() - pos;
+        if (moved && lens_tests[i].step && works < 0) works = i;
+
+        snprintf(lines[i + 1], sizeof(lines[0]), "%s: pos %d>%d (%d) %d>%dcm done %d/%x",
+            lens_tests[i].name, pos, lens_pos(), moved, dist, lens_dist(), focus_done_count, focus_done_value);
 
         if (f)
         {
-            int n = snprintf(log, sizeof(log), "%s\n  ", line);
-            for (int i = 0; i < LENS_RAW_LEN; i++)
-                n += snprintf(log + n, sizeof(log) - n, "%02x", lens_raw[i]);
+            int n = snprintf(log, sizeof(log), "%s\n  ", lines[i + 1]);
+            for (int j = 0; j < LENS_RAW_LEN; j++)
+                n += snprintf(log + n, sizeof(log) - n, "%02x", lens_raw[j]);
             n += snprintf(log + n, sizeof(log) - n, "\n");
             FIO_WriteFile(f, log, n);
         }
     }
 
+    snprintf(lines[0], sizeof(lines[0]), "RESULT: %s", works < 0 ? "lens did not move" : lens_tests[works].name);
     if (f)
     {
         FIO_WriteFile(f, lines[0], strlen(lines[0]));
         FIO_CloseFile(f);
     }
 
-    lens_test_running = 0;
     af_busy = 0;
     NotifyBoxHide();
 
     /* keep it on screen long enough to take a picture */
     for (int t = 0; t < 200 && !gui_menu_shown(); t++)
     {
-        for (int i = 0; i <= TEST_COUNT; i++)
-            bmp_printf(FONT_MED, 20, 60 + i * 25, "%s", lines[i]);
+        for (int i = 0; i < COUNT(lines); i++)
+            bmp_printf(FONT_MED, 20, 50 + i * 25, "%s", lines[i]);
         msleep(100);
     }
     redraw();

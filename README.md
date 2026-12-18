@@ -51,9 +51,8 @@ two fingers. Inside it, MENU goes back. If an item marked *advanced* is missing,
 4. Open its submenu and set **AF while recording**: ON.
 5. Record, then hold the half-shutter until "AF OK" appears.
 
-The module overrides **Small hacks** and **Brighten LV method** while recording, so you don't have
-to change them. This was checked with Small hacks = ON; if AF doesn't work with the default
-(More), set it to ON.
+Leave **Small hacks** and **Brighten LV method** at their defaults, the module overrides them
+while recording.
 
 #### Focus → EOS M AF
 
@@ -107,10 +106,9 @@ Canon EOS M (firmware 2.0.2), EF-M 15-45 STM, 4.2K 1x3 preset, 12-bit:
 | Release v2, complete zip: boot | works |
 | Half-shutter AF before recording, in x5 | works |
 | Half-shutter AF while recording RAW, in x5 (release v2), with Small hacks = OFF and Brighten LV method = EVF set by hand | works |
-| The same with Small hacks = ON and Brighten LV method = AeWb (default) | works |
-| The same with Small hacks = More (default) | not confirmed, expected to work: the module overrides ON and More the same way |
+| The same with both at their defaults (More, AeWb), and with Small hacks = ON | works |
 | Moving the lens with ML commands | does not work |
-| Dropped frames with AF while recording | none in two clips (25.5 s and 17.8 s, 1038 frames, 1280x1632, 23.976 fps) |
+| Dropped frames with AF while recording | none in three clips (25.5 s, 17.8 s and 16.1 s, 1424 frames, 1280x1632, 23.976 fps) |
 | Corrupted frames in these clips | none found; every frame was decoded and checked for tearing, bands and flicker (very small shifts could be missed) |
 | Maximum clip length | not checked |
 
@@ -121,7 +119,7 @@ Canon EOS M (firmware 2.0.2), EF-M 15-45 STM, 4.2K 1x3 preset, 12-bit:
   So there is no button-driven manual focus in this fork, and **rack focus and focus stacking
   don't work with this lens** either. Other lenses are untested.
 - AF while recording needs Canon tasks that crop mood normally stops, so clips may be shorter.
-  Two clips of 25 s and 18 s had no dropped or corrupted frames; the maximum length
+  Three clips of 16 to 25 s had no dropped or corrupted frames; the maximum length
   has not been checked.
 
 ### Build environment (`docker/`)

@@ -104,7 +104,7 @@ On some starts the screen stays black (also seen before this fork's changes). Bo
 that the camera keeps running at 24 fps, but the picture is black after crop mood's last switch
 to x5. The cause is not known. When the picture stays black for a second, crop_rec now switches
 LiveView again, up to 3 times. In the one logged case since then, the picture came back after the
-first try, about 3 seconds after the switch. Not part of release v2.
+first try, about 3 seconds after the switch. New in release v3.
 
 With the lens cap on, LiveView may flicker a few times, because that looks like a black screen.
 
@@ -118,6 +118,8 @@ Canon EOS M (firmware 2.0.2), EF-M 15-45 STM, 4.2K 1x3 preset, 12-bit:
 | Test | Result |
 |---|---|
 | Release v2, complete zip: boot | works |
+| Black screen recovery after power on (release v3 modules) | worked the one time it was needed, in 8 starts |
+| Half-shutter AF while recording RAW with release v3 | not tested again; the AF code is the same as in v2 |
 | Half-shutter AF before recording, in x5 | works |
 | Half-shutter AF while recording RAW, in x5 (release v2), with Small hacks = OFF and Brighten LV method = EVF set by hand | works |
 | The same with both at their defaults (More, AeWb), and with Small hacks = ON | works |

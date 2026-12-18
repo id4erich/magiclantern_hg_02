@@ -31,6 +31,28 @@ static CONFIG_INT("eosm_af.debug",   eosm_af_debug, 0);      // show received ke
 static volatile int af_busy = 0;
 static volatile int af_result = -1;  // -1 = pending, 0 = focused, other = failed
 
+/* debug: last few things that happened, oldest first, so one message can't hide another */
+#define DBG_TOKENS 9
+static char dbg[DBG_TOKENS][10];
+
+static void dbg_add(const char * fmt, int value)
+{
+    if (!eosm_af_debug) return;
+
+    for (int i = 0; i < DBG_TOKENS - 1; i++)
+        memcpy(dbg[i], dbg[i+1], sizeof(dbg[0]));
+    snprintf(dbg[DBG_TOKENS-1], sizeof(dbg[0]), fmt, value);
+
+    char msg[DBG_TOKENS * 11 + 1];
+    int len = 0;
+    for (int i = 0; i < DBG_TOKENS; i++)
+        len += snprintf(msg + len, sizeof(msg) - len, "%s ", dbg[i]);
+    NotifyBox(10000, "%s", msg);
+}
+
+/* user hints; the debug log replaces them */
+#define HINT(...) do { if (!eosm_af_debug) NotifyBox(__VA_ARGS__); } while (0)
+
 /* sent at the end of a LiveView AF operation; FOCUS_CONFIRMATION only works outside LiveView */
 PROP_HANDLER(PROP_LV_AF_RESULT)
 {
@@ -39,9 +61,24 @@ PROP_HANDLER(PROP_LV_AF_RESULT)
 
 static void eosm_af_task(void * unused)
 {
+    /* EOS M also sends the half-shutter event for other buttons (seen with the left key);
+     * only a shutter button that is really held may start AF */
+    int held = 0;
+    for (int t = 0; t < 100 && !held; t += 10)
+    {
+        held = get_halfshutter_pressed();
+        if (!held) msleep(10);
+    }
+    if (!held)
+    {
+        dbg_add("noHS", 0);
+        af_busy = 0;
+        return;
+    }
+
     int old_zoom = lv_dispsize;
     set_lv_zoom(1);
-    if (eosm_af_debug) NotifyBox(2000, "AF task: zoom %d -> %d", old_zoom, lv_dispsize);
+    dbg_add("z%d", lv_dispsize);
 
     /* set_lv_zoom sleeps; recording may have started meanwhile - never half-press in x5 while recording */
     if (RECORDING || !lv)
@@ -61,12 +98,12 @@ static void eosm_af_task(void * unused)
         msleep(20);
     }
     SW1(0, 0);
-    if (eosm_af_debug) NotifyBox(3000, "AF task: result %d, zoom now %d", af_result, lv_dispsize);
+    dbg_add("AF=%d", af_result);
 
     if (!recording)
     {
         if (af_result != 0)
-            NotifyBox(2000, "AF failed - use arrows to focus");
+            HINT(2000, "AF failed - use arrows to focus");
 
         /* crop_rec snaps back to x5 by itself; without it, restore the zoom ourselves */
         if (!crop_rec_is_enabled() && lv_dispsize != old_zoom)
@@ -91,6 +128,16 @@ static int arrow_dir(unsigned int key)
     return 0;
 }
 
+/* debug only: log what the camera really sends, before translation */
+static unsigned int eosm_af_raw_cbr(unsigned int ctx)
+{
+    struct event * event = (struct event *) ctx;
+    int code = event->param;
+    if (eosm_af_enabled && eosm_af_debug && lv && !gui_menu_shown() && code >= 0 && code < 0x60)
+        dbg_add(get_halfshutter_pressed() ? "%x*" : "%x", code);
+    return 1;
+}
+
 static unsigned int eosm_af_keypress_cbr(unsigned int key)
 {
     if (!eosm_af_enabled || !lv) return 1;
@@ -105,11 +152,6 @@ static unsigned int eosm_af_keypress_cbr(unsigned int key)
         .x1_switch     = eosm_af_x1,
     };
 
-    /* only the keys we care about, otherwise unpress events overwrite the message */
-    if (eosm_af_debug && (key == MODULE_KEY_PRESS_HALFSHUTTER || arrow_dir(key)))
-        NotifyBox(3000, "key %d z%d mf%d caf%d mov%d menu%d rec%d busy%d",
-            key, s.lv_zoom, s.manual_focus, s.continuous_af, s.movie_mode, s.menu_shown, s.recording, af_busy);
-
     if (key == MODULE_KEY_PRESS_HALFSHUTTER)
     {
         /* our own SW1 press comes back here; let it through */
@@ -122,7 +164,7 @@ static unsigned int eosm_af_keypress_cbr(unsigned int key)
                 task_create("eosm_af_task", 0x1c, 0x1000, eosm_af_task, 0);
                 return 0;
             case EOSM_AF_BLOCK_MANUAL:
-                NotifyBox(1500, "Manual focus: use arrows");
+                HINT(1500, "Manual focus: use arrows");
                 return 0;
             default:
                 return 1;
@@ -138,11 +180,10 @@ static unsigned int eosm_af_keypress_cbr(unsigned int key)
         lens_focus_enqueue_step(dir * eosm_af_steps);
 
         /* focus_pos is the position before this move; it must change between presses */
-        if (eosm_af_debug)
-            NotifyBox(3000, "key %d: focus %d, pos %d, job %d, mirror %d, z%d rec%d",
-                key, dir * eosm_af_steps, lens_info.focus_pos, lens_info.job_state, mirror_down, s.lv_zoom, s.recording);
-        else
-            NotifyBox(1000, "Focus %s%d (pos %d)", dir > 0 ? "+" : "", dir * eosm_af_steps, lens_info.focus_pos);
+        dbg_add("F%d", dir * eosm_af_steps);
+        dbg_add("pos%d", lens_info.focus_pos);
+        if (mirror_down || lens_info.job_state) dbg_add("busy%d", lens_info.job_state);
+        HINT(1000, "Focus %s%d (pos %d)", dir > 0 ? "+" : "", dir * eosm_af_steps, lens_info.focus_pos);
         return 0;
     }
 
@@ -207,8 +248,8 @@ static struct menu_entry eosm_af_menu[] =
                 .name    = "Debug keys",
                 .priv    = &eosm_af_debug,
                 .max     = 1,
-                .help    = "Show each key the module receives and its state (for bug reports).",
-                .help2   = "key: 1=half-press, 12=up, 15=right, 16=left, 19=down.",
+                .help    = "Show raw button codes, AF result and lens position (bug reports).",
+                .help2   = "50=half-press 28=left 26=right 2a=up 2c=down, *=shutter held.",
             },
             MENU_EOL
         },
@@ -236,6 +277,7 @@ MODULE_PROPHANDLERS_START()
 MODULE_PROPHANDLERS_END()
 
 MODULE_CBRS_START()
+    MODULE_CBR(CBR_KEYPRESS_RAW, eosm_af_raw_cbr, 0)
     MODULE_CBR(CBR_KEYPRESS, eosm_af_keypress_cbr, 0)
 MODULE_CBRS_END()
 

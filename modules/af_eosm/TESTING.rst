@@ -10,5 +10,5 @@ Check in this order:
 2. In a crop preset, before recording, half-press: x1 switch, AF, back to x5
    with a correct preview.
 3. When AF locks, "AF failed" must not show. With Debug keys = ON, report the
-   "AF task: result" value (0 = focused, -1 = no result before the timeout).
+   "AF=" value (0 = focused, -1 = no result before the timeout).
 4. Press an arrow twice: the shown lens position must change between presses.

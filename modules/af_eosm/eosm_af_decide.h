@@ -12,6 +12,7 @@ struct eosm_af_state {
     int movie_mode;      /* is_movie_mode() */
     int menu_shown;      /* gui_menu_shown() */
     int x1_switch;       /* menu: AF in crop (x1 switch) */
+    int rec_af;          /* menu: AF while recording */
 };
 
 enum eosm_af_action eosm_af_decide_halfshutter(const struct eosm_af_state * s);

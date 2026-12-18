@@ -6,24 +6,23 @@ This repository is a fork of Danne's Magic Lantern build
 (the "crop mood" build widely used on the Canon EOS M), forked at commit `7a401f7`.
 All credit for Magic Lantern and the crop_rec / crop mood work goes to the original
 authors. This fork adds focus improvements for the **Canon EOS M** (EOSM.202) on the
-`eosm-af` branch. It has been built, but **not yet tested on a camera** — use at your
-own risk.
+`eosm-af` branch. **On-camera testing has only started** (AF in x5 works; lens drive and
+recording are not confirmed yet) — use at your own risk.
 
 ### Improvements in this fork
 
 **New module `af_eosm` (Focus menu → "EOS M AF")** — `modules/af_eosm/`
 
-- Before recording, in crop_rec presets (x5 preview): one half-shutter press switches
-  to the x1 view, runs Canon one-shot AF, and crop_rec returns to x5. This replaces the
-  "double-tap the magnifier, then focus within 2-3 seconds" trick.
-- While recording in x5, AF is blocked (it hunts and drops frames) and the arrows are
-  suggested instead.
-- Manual focus drive: the selected arrows (Left/Right or Up/Down) move the lens one step
-  per press, also while recording. Needs an electronic lens (EF-M / STM) in AF mode and
-  Movie Servo AF disabled.
-- If AF does not confirm focus in time, an on-screen hint points to manual focus.
-- Settings: Manual focus keys, Steps per press, AF in crop (x1 switch),
-  AF timeout (0.5-3.0 s), Debug keys.
+- Before recording: half-shutter runs Canon one-shot AF, also in crop_rec presets (x5
+  preview), and the result is shown on screen ("AF OK" / "AF failed").
+- While recording in x5, half-shutter AF is blocked by default. "AF while recording"
+  (experimental) lets it through.
+- Manual focus drive: turn the dial while recording to move the lens ("Dial (REC only)",
+  the default), or use Up/Down or the dial all the time. Needs an electronic lens
+  (EF-M / STM) in AF mode and Movie Servo AF disabled. Left and Right can't be used: the
+  EOS M doesn't send usable codes for them in LiveView.
+- Settings: Manual focus keys, Steps per press, AF while recording, AF in crop
+  (x1 switch, off by default: it had no effect on camera), AF timeout, Debug keys.
 - Its keys take precedence over crop_rec "Customize buttons". Don't combine it with
   mlv_lite "Rec trigger = Half-shutter".
 

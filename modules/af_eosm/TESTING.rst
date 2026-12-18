@@ -3,12 +3,16 @@ EOS M AF - testing on camera
 
 Not part of README.rst: that file becomes the one-page in-camera help.
 
-Check in this order:
+Seen on an EOS M with the 15-45 STM (4.2K 1x3 preset):
 
-1. Record RAW (mlv_lite) and press the arrows: check for dropped frames or
-   stopped recording. If it hurts recording, set Manual focus keys = OFF.
-2. In a crop preset, before recording, half-press: x1 switch, AF, back to x5
-   with a correct preview.
-3. When AF locks, "AF failed" must not show. With Debug keys = ON, report the
-   "AF=" value (0 = focused, -1 = no result before the timeout).
-4. Press an arrow twice: the shown lens position must change between presses.
+- Half-shutter AF works in x5 (AF=0).
+- The x1 switch does not take effect (zoom stays 5), so it is OFF by default.
+- Left (AE lock) sends the half-shutter code 50 and reports the shutter as held;
+  Right sends only the generic code 54. Neither can be used as a focus key.
+
+Still to check, with Debug keys = ON:
+
+1. Manual focus keys = Dial, not recording: turning the dial must change "pos".
+2. Record RAW (mlv_lite) and turn the dial: no dropped frames, no stop.
+3. AF while recording = ON: half-press while recording; does AF work, and does
+   the recording survive it?

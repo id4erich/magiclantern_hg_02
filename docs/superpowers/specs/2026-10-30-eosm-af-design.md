@@ -9,6 +9,12 @@
 > arrows while recording in x5, so this module must sort before crop_rec. Keys used
 > by this module take precedence over crop_rec "Customize buttons".
 
+> **Changed after the first camera test (EOS M, 15-45 STM, 4.2K 1x3):** AF works in x5 and
+> the x1 switch has no effect, so it is off by default. Left sends the half-shutter code
+> and Right a generic code, so manual focus uses the dial (while recording by default) or
+> Up/Down instead. AF while recording is an opt-in experiment. Where sections 3 and 4
+> differ, this note and `modules/af_eosm/` are current.
+
 ## 1. Goal
 
 Get focus quickly and reliably for RAW video (crop_rec + mlv_lite).

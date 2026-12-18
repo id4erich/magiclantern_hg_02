@@ -1,7 +1,7 @@
 # EOS M: install and test guide (af_eosm build)
 
-> ⚠️ This build has been compiled and its decision logic tested on a PC, but it has
-> **never been run on a camera**. Keep your working card (e.g. Danne's official build)
+> ⚠️ On-camera testing has only started: AF in x5 works, but driving the lens and the
+> effect on RAW recording are **not confirmed yet**. Keep your working card (e.g. Danne's official build)
 > untouched and use a **separate test SD card**. If anything goes wrong, just put the
 > old card back.
 
@@ -70,8 +70,9 @@ old settings from `ML/SETTINGS`.
 | Where | Value |
 |---|---|
 | Focus → **EOS M AF** | **ON** |
-| └ Manual focus keys | Left/Right |
-| └ AF in crop (x1 switch) | ON |
+| └ Manual focus keys | Dial (REC only); use Dial for T2 |
+| └ AF while recording | OFF (ON only for T5b) |
+| └ AF in crop (x1 switch) | OFF |
 | └ Steps per press | 5-10 for testing (one step may be too small to see) |
 | └ AF timeout | 3.0s |
 | Focus → Focus Settings → Step Size | 1-2 (start small with STM lenses) |
@@ -93,37 +94,33 @@ Record each test as **pass / fail / different**. Screen recordings of failures h
 - Expected: (a) "Set lens/camera to AF for ML focus drive"; (b) "Disable Movie Servo AF".
   Restore the settings afterwards.
 
-**T2. Arrow lens drive (before recording, crop preset OFF)**
-- Steps: turn crop_rec presets off; press ◀ and ▶ once each, then several times.
-- Expected: one focus step per press, ◀ and ▶ move in opposite directions; quick ◀▶
-  presses cancel out.
-- On failure, note any on-screen message ("Focus: ...").
+**T2. Dial lens drive (before recording)**
+- Steps: Manual focus keys = Dial; turn the dial a few clicks each way.
+- Expected: "Focus +N (pos ...)" appears, pos changes between clicks, and the two
+  directions move focus opposite ways. If pos changes but focus looks the same, raise
+  Steps per press. Set Manual focus keys back to Dial (REC only) afterwards.
 
-**T3. ★ Arrow lens drive while recording (most important)**
-- Steps: 1080p (3x3) preset, record RAW for 30 s, press ◀▶ 5-10 times while recording.
+**T3. ★ Dial lens drive while recording (most important)**
+- Steps: 1080p (3x3) preset, record RAW for 30 s, turn the dial 5-10 clicks while recording.
   Repeat with an x5 preset (e.g. 2.5K).
 - Expected: recording does not stop, the indicator never turns red (dropped frames),
   and the clip plays in MLV App without dropped or corrupted frames.
 - If it fails: use the module with Manual focus keys = OFF, and report which preset failed.
 
 **T4. ★ Half-shutter AF in an x5 crop preset, before recording**
-- Steps: x5 preset, aim at a subject, short half-press.
-- Expected: view switches to wide x1 → AF runs → back to x5, in focus.
-- Watch: how long x1 stays, and whether the x5 preview is fine afterwards (black or
-  garbled). A black screen usually comes back with another half-press.
-- "AF failed" every time: x1 may be switched back to x5 too early, or no AF result
-  arrives. Please report it — crop_rec may need a "wait while AF" hook.
-- View never switches to x1: the module didn't get the half-press; check the crop_rec
-  Half-Shutter setting.
+- Steps: x5 preset, aim at a subject, hold the half-press until focus settles.
+- Expected: "AF OK" and the subject in focus.
 
 **T5. Half-shutter in x5 while recording**
-- Steps: record RAW in an x5 preset and half-press.
-- Expected: "Manual focus: use arrows", no AF hunting, recording continues.
+- Steps (a): AF while recording = OFF, record RAW and half-press.
+- Expected (a): "Manual focus: turn the dial", recording continues.
+- Steps (b): AF while recording = ON, same again.
+- Expected (b): unknown, this is the experiment. Report whether focus moves, whether it
+  hunts, and whether frames are dropped or recording stops.
 
 **T6. AF failure handling**
 - Steps: x5 preset, before recording, half-press at a plain white wall.
-- Expected: within 3 s "AF failed - use arrows to focus", back to x5.
-  A shorter AF timeout shortens the wait when Canon reports no result.
+- Expected: "AF failed - focus manually".
 
 **T7. Rack focus round trip (core fix)**
 - Steps: in the Focus menu set the rack focus end point with the arrows (e.g. +10 steps),
@@ -139,7 +136,7 @@ Record each test as **pass / fail / different**. Screen recordings of failures h
 
 **T9. Module OFF**
 - Steps: set EOS M AF to OFF.
-- Expected: half-shutter and arrows behave like the stock Danne build.
+- Expected: half-shutter and dial behave like the stock Danne build.
 
 ## 5. If something goes wrong
 
@@ -157,7 +154,7 @@ Please include:
 - Lens model
 - Crop preset name and bit depth (10/12/14-bit)
 - Result of T0-T9 (pass / fail / different) and the exact on-screen messages
-- Especially **T3** (dropped frames while recording) and **T4** (how long x1 stays, AF success)
+- Especially **T3** (dropped frames while recording) and **T5b** (AF while recording)
 
 Note: this build is made from Danne's February 2024 source (`7a401f7`), so it may differ
 slightly from newer official Danne releases.

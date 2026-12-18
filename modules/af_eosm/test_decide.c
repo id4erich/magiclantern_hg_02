@@ -33,6 +33,8 @@ int main(void)
     s = base; s.recording = 1;                check(s, EOSM_AF_PASS, 1);
     s = base; s.recording = 1; s.lv_zoom = 5; check(s, EOSM_AF_BLOCK_MANUAL, 1);
 
+    s = base; s.recording = 1; s.lv_zoom = 5; s.rec_af = 1; check(s, EOSM_AF_PASS, 1);
+
     /* not usable: lens MF, servo AF, photo mode, menu open */
     s = base; s.lv_zoom = 5; s.manual_focus = 1;  check(s, EOSM_AF_PASS, 0);
     s = base; s.lv_zoom = 5; s.continuous_af = 1; check(s, EOSM_AF_PASS, 0);

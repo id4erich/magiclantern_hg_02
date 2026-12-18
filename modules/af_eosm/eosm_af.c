@@ -1,9 +1,9 @@
 /**
- * EOS M AF: one-shot AF in crop_rec presets (x5 preview), arrow-key focus drive while recording.
+ * EOS M AF: one-shot AF in crop_rec presets (x5 preview), dial focus drive while recording.
  * See docs/superpowers/specs/2026-10-30-eosm-af-design.md
  *
  * Module name is af_eosm on purpose: modules get keys in alphabetical order, and crop_rec
- * swallows unassigned arrows while recording in x5, so we must see them first.
+ * has its own use for Up/Down, so we must see them first.
  */
 
 #include <module.h>
@@ -22,11 +22,14 @@
 extern WEAK_FUNC(ret_0) int crop_rec_is_enabled();
 
 static CONFIG_INT("eosm_af.enabled", eosm_af_enabled, 0);
-static CONFIG_INT("eosm_af.keys",    eosm_af_keys, 1);       // 0 = OFF, 1 = Left/Right, 2 = Up/Down
-static CONFIG_INT("eosm_af.x1",      eosm_af_x1, 1);
+static CONFIG_INT("eosm_af.keys",    eosm_af_keys, 1);       // KEYS_*
+static CONFIG_INT("eosm_af.x1",      eosm_af_x1, 0);
+static CONFIG_INT("eosm_af.rec",     eosm_af_rec, 0);
 static CONFIG_INT("eosm_af.timeout", eosm_af_timeout, 30);   // 0.1 s units
-static CONFIG_INT("eosm_af.steps",   eosm_af_steps, 1);      // lens steps per arrow press
+static CONFIG_INT("eosm_af.steps",   eosm_af_steps, 1);      // lens steps per key press / dial click
 static CONFIG_INT("eosm_af.debug",   eosm_af_debug, 0);      // show received keys and state on screen
+
+enum { KEYS_OFF, KEYS_DIAL_REC, KEYS_UP_DOWN, KEYS_DIAL };
 
 static volatile int af_busy = 0;
 static volatile int af_result = -1;  // -1 = pending, 0 = focused, other = failed
@@ -57,12 +60,16 @@ static void dbg_add(const char * fmt, int value)
 PROP_HANDLER(PROP_LV_AF_RESULT)
 {
     af_result = buf[0];
+    dbg_add("AF=%d", af_result);
+
+    /* crop_rec hides Canon's focus box, so tell the user how it went */
+    if (eosm_af_enabled && lv && is_movie_mode() && !gui_menu_shown())
+        HINT(1000, af_result ? "AF failed - focus manually" : "AF OK");
 }
 
 static void eosm_af_task(void * unused)
 {
-    /* EOS M also sends the half-shutter event for other buttons (seen with the left key);
-     * only a shutter button that is really held may start AF */
+    /* start only if the shutter is really held (the AE lock key also reports it as held, can't tell them apart) */
     int held = 0;
     for (int t = 0; t < 100 && !held; t += 10)
     {
@@ -98,12 +105,14 @@ static void eosm_af_task(void * unused)
         msleep(20);
     }
     SW1(0, 0);
-    dbg_add("AF=%d", af_result);
 
     if (!recording)
     {
-        if (af_result != 0)
-            HINT(2000, "AF failed - use arrows to focus");
+        if (af_result < 0)
+        {
+            dbg_add("timeout", 0);
+            HINT(2000, "AF: no result - focus manually");
+        }
 
         /* crop_rec snaps back to x5 by itself; without it, restore the zoom ourselves */
         if (!crop_rec_is_enabled() && lv_dispsize != old_zoom)
@@ -113,14 +122,15 @@ static void eosm_af_task(void * unused)
     af_busy = 0;
 }
 
-static int arrow_dir(unsigned int key)
+/* Left and Right can't be used: in LiveView, EOS M sends them as half-shutter (AE lock) and 0x54 (generic) */
+static int focus_dir(unsigned int key)
 {
-    if (eosm_af_keys == 1)
+    if (eosm_af_keys == KEYS_DIAL || (eosm_af_keys == KEYS_DIAL_REC && RECORDING))
     {
-        if (key == MODULE_KEY_PRESS_LEFT)  return -1;
-        if (key == MODULE_KEY_PRESS_RIGHT) return  1;
+        if (key == MODULE_KEY_WHEEL_LEFT)  return -1;
+        if (key == MODULE_KEY_WHEEL_RIGHT) return  1;
     }
-    else if (eosm_af_keys == 2)
+    else if (eosm_af_keys == KEYS_UP_DOWN)
     {
         if (key == MODULE_KEY_PRESS_DOWN)  return -1;
         if (key == MODULE_KEY_PRESS_UP)    return  1;
@@ -150,6 +160,7 @@ static unsigned int eosm_af_keypress_cbr(unsigned int key)
         .movie_mode    = is_movie_mode(),
         .menu_shown    = gui_menu_shown(),
         .x1_switch     = eosm_af_x1,
+        .rec_af        = eosm_af_rec,
     };
 
     if (key == MODULE_KEY_PRESS_HALFSHUTTER)
@@ -164,14 +175,14 @@ static unsigned int eosm_af_keypress_cbr(unsigned int key)
                 task_create("eosm_af_task", 0x1c, 0x1000, eosm_af_task, 0);
                 return 0;
             case EOSM_AF_BLOCK_MANUAL:
-                HINT(1500, "Manual focus: use arrows");
+                HINT(1500, eosm_af_keys == KEYS_UP_DOWN ? "Manual focus: use Up/Down" : eosm_af_keys ? "Manual focus: turn the dial" : "AF is blocked while recording");
                 return 0;
             default:
                 return 1;
         }
     }
 
-    int dir = arrow_dir(key);
+    int dir = focus_dir(key);
     if (dir && eosm_af_can_drive(&s))
     {
         /* don't fight Canon's AF for the lens motor */
@@ -218,23 +229,30 @@ static struct menu_entry eosm_af_menu[] =
             {
                 .name    = "Manual focus keys",
                 .priv    = &eosm_af_keys,
-                .max     = 2,
-                .choices = CHOICES("OFF", "Left/Right", "Up/Down"),
-                .help    = "Drive the lens with the arrows (also while recording).",
+                .max     = 3,
+                .choices = CHOICES("OFF", "Dial (REC only)", "Up/Down", "Dial"),
+                .help    = "Drive the lens with these keys instead of their normal function.",
             },
             {
                 .name    = "Steps per press",
                 .priv    = &eosm_af_steps,
                 .min     = 1,
                 .max     = 20,
-                .help    = "Lens steps per arrow press. One step may be too small to see.",
+                .help    = "Lens steps per key press or dial click. One may be too small to see.",
+            },
+            {
+                .name    = "AF while recording",
+                .priv    = &eosm_af_rec,
+                .max     = 1,
+                .help    = "Experimental: let half-shutter run Canon AF while recording in x5.",
+                .help2   = "May hunt or drop frames.",
             },
             {
                 .name    = "AF in crop (x1 switch)",
                 .priv    = &eosm_af_x1,
                 .max     = 1,
                 .help    = "In x5 crop presets, half-shutter switches to x1, runs one-shot AF,",
-                .help2   = "then crop_rec returns to x5. Before recording only.",
+                .help2   = "then crop_rec returns to x5. Try it only if AF fails in x5.",
             },
             {
                 .name    = "AF timeout",
@@ -249,7 +267,7 @@ static struct menu_entry eosm_af_menu[] =
                 .priv    = &eosm_af_debug,
                 .max     = 1,
                 .help    = "Show raw button codes, AF result and lens position (bug reports).",
-                .help2   = "50=half-press 28=left 26=right 2a=up 2c=down, *=shutter held.",
+                .help2   = "50=half-press/left 54=right 2a=up 2c=down 2/3=dial, *=shutter held.",
             },
             MENU_EOL
         },
@@ -285,6 +303,7 @@ MODULE_CONFIGS_START()
     MODULE_CONFIG(eosm_af_enabled)
     MODULE_CONFIG(eosm_af_keys)
     MODULE_CONFIG(eosm_af_x1)
+    MODULE_CONFIG(eosm_af_rec)
     MODULE_CONFIG(eosm_af_timeout)
     MODULE_CONFIG(eosm_af_steps)
     MODULE_CONFIG(eosm_af_debug)

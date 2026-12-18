@@ -24,16 +24,14 @@ before and while recording; dial lens drive does not work yet) — use at your o
   the default), or use Up/Down or the dial all the time. Needs an electronic lens
   (EF-M / STM) in AF mode and Movie Servo AF disabled. Left and Right can't be used: the
   EOS M doesn't send usable codes for them in LiveView.
-- Settings: Manual focus keys, Steps per press, AF while recording, AF in crop
-  (x1 switch, off by default: it had no effect on camera), AF timeout, Debug keys.
+- All options are explained in [Menu settings](#menu-settings).
 - Its keys take precedence over crop_rec "Customize buttons". Don't combine it with
   mlv_lite "Rec trigger = Half-shutter".
 
 **Core focus fixes** (`src/focus.c`, `src/lens.c`)
 
 - `lens_focus()` now says why the lens doesn't move (lens in MF / continuous or Movie
-  Servo AF on). EOS M ships with these enabled, so rack focus and focus stacking used
-  to look dead.
+  Servo AF on). Before, rack focus and focus stacking just did nothing.
 - Steps that were skipped (picture being taken) or not confirmed are reported as
   failures instead of being counted as moved; sending stops after a timeout or soft limit.
 - Focus stacking returns to the real start position, restores the drive mode when
@@ -41,7 +39,72 @@ before and while recording; dial lens drive does not work yet) — use at your o
 - Rack focus keeps its end point consistent when a move stops early.
 - The wheel / step focus queue is signed (opposite clicks cancel) and cleared on stop.
 
-**Build environment** (`docker/`)
+### Menu settings
+
+Open the ML menu in LiveView by holding the trash (down) button or tapping the screen with
+two fingers. Inside it, MENU goes back. If an item marked *advanced* is missing, select
+**Advanced...** at the end of that submenu.
+
+#### Quick setup: autofocus while recording RAW
+
+1. **Modules** tab: enable `crop_rec`, `mlv_lite` and `af_eosm`, then restart the camera.
+2. Canon menu: focus mode **AF**, AF method **FlexiZone - Single**, Movie Servo AF **Disable**.
+3. **Focus → EOS M AF**: ON.
+4. Open its submenu and set **AF while recording**: ON.
+5. Record, then hold the half-shutter until "AF OK" appears.
+
+Leave Small hacks and Brighten LV method alone, they are handled automatically.
+
+#### Focus → EOS M AF
+
+Works in movie mode LiveView. Default: OFF.
+
+| Option | Values | Default | What it does |
+|---|---|---|---|
+| **EOS M AF** | OFF / ON | OFF | Enables the module. OFF gives the stock behaviour. |
+| **Manual focus keys** | OFF / Dial (REC only) / Up/Down / Dial | Dial (REC only) | Keys that move the lens motor instead of doing their normal job. *Dial (REC only)* keeps the dial for exposure until you record. **The dial has not worked on camera so far.** Up/Down is untested, and Down is also the button that opens the ML menu when held. |
+| **Steps per press** | 1 - 20 | 1 | Lens steps per key press or dial click. One step may be too small to see; try 5 - 10. |
+| **AF while recording** | OFF / ON | OFF | ON: half-shutter runs Canon AF while recording in a crop preset. OFF: half-shutter is blocked while recording, so focus can't change by accident. ON lowers the card write speed, so clips may be shorter. |
+| **AF in crop (x1 switch)** | OFF / ON | OFF | Switches to the x1 view for AF before recording. It had no effect on camera and AF works without it; leave it OFF. |
+| **AF timeout** | 0.5 - 3.0 s | 3.0 s | How long to wait for the AF result. Only used with the x1 switch. |
+| **Debug keys** | OFF / ON | OFF | Shows raw button codes, AF result and lens position, for bug reports. |
+
+On-screen messages:
+
+| Message | Meaning |
+|---|---|
+| `AF OK` | Canon reported focus. |
+| `AF failed - focus manually` | Canon could not focus. Try a brighter or more detailed subject. |
+| `Manual focus: turn the dial` | Half-shutter was blocked because you are recording with AF while recording = OFF. |
+| `Focus +5 (pos 123)` | A manual step was sent; `pos` is the lens position before it. |
+| `Set lens/camera to AF for ML focus drive` (menu) | The camera is in MF; neither AF nor the lens drive can work. |
+| `Disable Movie Servo AF` (menu) | Servo AF is on and blocks the lens drive. |
+
+#### Settings that AF while recording overrides
+
+These belong to other modules. With **AF while recording = ON** (and the lens not in MF)
+they are overridden for each clip; your stored values are not changed.
+
+| Setting | Default | Normal purpose | With AF while recording |
+|---|---|---|---|
+| Movie → RAW video → **Small hacks** *(advanced)* | More | Stops Canon tasks for faster card writes, which also stops AF | Acts as OFF |
+| Movie → Crop mood → **Brighten LV method** *(advanced)* | AeWb | Brightens the 10/11/12-bit preview; AeWb leaves the AF data dark, EVF corrects it too | Acts as EVF |
+
+The ML menu describes EVF as less stable than AeWb, so check your first clips for corrupted
+frames. If clips stop too early, use a lower resolution or bit depth, or turn AF while
+recording OFF and focus before recording.
+
+#### Other settings that affect focus
+
+| Setting | Recommended | Why |
+|---|---|---|
+| Movie → RAW video → **Rec trigger** | OFF | Its half-shutter modes share the button with AF. |
+| Movie → Customize buttons → **Half-Shutter** | OFF | Its zoom and Focus aid functions share the button with AF. |
+| Focus → Focus Settings → **Step Size** (1 - 3) | 2 (default) | Size of one lens step, for the module, rack focus and focus stacking. |
+| Focus → Focus Settings → **Step Wait** | ON (default) | Waits until the lens confirms each step. |
+| Focus → Focus Settings → **Step Delay** | 10 ms (default) | Extra pause between steps; raise it for lenses that skip steps. |
+
+### Build environment (`docker/`)
 
 This tree needs python2, GNU make <= 4.2 and gcc < 10. `docker/Dockerfile` provides
 that on Ubuntu 20.04:

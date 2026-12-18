@@ -2,7 +2,6 @@
 #include <property.h>
 #include <propvalues.h>
 #include <lens.h>
-#include <vram.h>
 #include <gui-common.h>
 #include "boot_log.h"
 
@@ -16,6 +15,7 @@ extern int canon_gui_front_buffer_disabled();
 /* from crop_rec; 0 if not loaded */
 extern WEAK_FUNC(ret_0) int crop_rec_is_enabled();
 extern WEAK_FUNC(ret_0) int crop_rec_lv_startup_delay();
+extern WEAK_FUNC(ret_0) int crop_rec_picture_brightness();
 
 static volatile int running = 0;
 static volatile int frames = 0;
@@ -57,18 +57,43 @@ static void add(const char * line)
     buf_len += len;
 }
 
-/* average brightness of the picture sent to the screen: tells a black picture from a display that is off */
-static int picture_brightness()
+/* Canon keeps a copy of all image processing registers in RAM; shamem_read looks them up there,
+ * using the lower 18 bits of the address. Save it to compare a black picture with a good one. */
+static void dump_registers(char kind)
 {
-    struct vram_info * vram = get_yuv422_vram();
-    if (!lv || !vram || !vram->vram || vram->width <= 0 || vram->height <= 0) return -1;
+    static uint32_t chunk[1024];
+    static volatile int busy = 0;
+    if (busy) return;
+    busy = 1;
 
-    uint8_t * p = (uint8_t *) UNCACHEABLE(vram->vram);
-    int sum = 0, count = 0;
-    for (int y = vram->height / 8; y < vram->height; y += vram->height / 8)
-        for (int x = 16; x < vram->width; x += 32, count++)
-            sum += p[y * vram->pitch + x * 2 + 1];   /* UYVY */
-    return count ? sum / count : -1;
+    char name[40];
+    struct tm now;
+    LoadCalendarFromRTC(&now);
+    snprintf(name, sizeof(name), "ML/LOGS/%c%02d%02d%02d.REG", kind, now.tm_hour, now.tm_min, now.tm_sec);
+
+    FILE * f = FIO_CreateFile(name);
+    if (f)
+    {
+        for (uint32_t offset = 0; offset < 0x40000; offset += sizeof(chunk))
+        {
+            for (int i = 0; i < COUNT(chunk); i++)
+                chunk[i] = shamem_read(0xC0F00000 + offset + i * 4);
+            FIO_WriteFile(f, chunk, sizeof(chunk));
+        }
+        FIO_CloseFile(f);
+    }
+    busy = 0;
+}
+
+static volatile int black_screens = 0;
+
+/* called by crop_rec before it tries to recover */
+int eosm_boot_log_black_screen()
+{
+    if (!running) return 0;
+    if (!black_screens) dump_registers('B');
+    black_screens++;
+    return 1;
 }
 
 static void boot_log_task(void * unused)
@@ -90,6 +115,8 @@ static void boot_log_task(void * unused)
     int last_second = start;
     int last_flush = start;
     int last_frames = frames;
+    int black_logged = 0;
+    int good_saved = 0;
 
     while (get_ms_clock() - start < BOOT_LOG_SECONDS * 1000 && !ml_shutdown_requested && !RECORDING)
     {
@@ -103,7 +130,7 @@ static void boot_log_task(void * unused)
         if (changed || t - last_second >= 1000)
         {
             int f = frames;
-            snprintf(line, sizeof(line), "%6d %s frames+%d Y%d\n", t, changed ? state : "  same", f - last_frames, picture_brightness());
+            snprintf(line, sizeof(line), "%6d %s frames+%d Y%d\n", t, changed ? state : "  same", f - last_frames, crop_rec_picture_brightness());
             add(line);
             memcpy(old_state, state, sizeof(old_state));
             last_frames = f;
@@ -114,6 +141,20 @@ static void boot_log_task(void * unused)
         {
             snprintf(line, sizeof(line), "%6d   key %x\n", t, keys[keys_tail % COUNT(keys)]);
             add(line);
+        }
+
+        if (black_screens != black_logged)
+        {
+            snprintf(line, sizeof(line), "%6d   black picture, switching again (%d)\n", t, black_screens);
+            add(line);
+            black_logged = black_screens;
+        }
+
+        /* reference: the same preset with a good picture */
+        if (!good_saved && t - start >= 5000 && lv_dispsize == 5 && crop_rec_picture_brightness() > 0)
+        {
+            dump_registers('G');
+            good_saved = 1;
         }
 
         if (t - last_flush >= 2000)

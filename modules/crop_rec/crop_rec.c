@@ -16,6 +16,7 @@
 #include "../mlv_lite/mlv_lite.h"
 #include "../dual_iso/dual_iso.h"
 #include "histogram.h"
+#include <vram.h>
 
 #undef CROP_DEBUG
 
@@ -5994,7 +5995,63 @@ int check_if_settings_changed()
     return 0;
 }
 
-#define LV_SETTLE_FRAMES 10     /* about 0.4 s at 24 fps; not tuned yet */
+/* average brightness of the picture sent to the screen, -1 if there is none */
+int crop_rec_picture_brightness()
+{
+    struct vram_info * vram = get_yuv422_vram();
+    if (!lv || !vram || !vram->vram || vram->width <= 0 || vram->height <= 0) return -1;
+
+    uint8_t * p = (uint8_t *) UNCACHEABLE(vram->vram);
+    int sum = 0, count = 0;
+    for (int y = vram->height / 8; y < vram->height; y += vram->height / 8)
+        for (int x = 16; x < vram->width; x += 32, count++)
+            sum += p[y * vram->pitch + x * 2 + 1];   /* UYVY */
+    return count ? sum / count : -1;
+}
+
+/* af_eosm boot log: save the registers before we touch anything */
+extern WEAK_FUNC(ret_0) int eosm_boot_log_black_screen();
+
+/* On EOS M, the switch to x5 sometimes leaves LiveView running with a black picture: average below 1,
+ * while a very dark scene gave 3 (cause unknown). Switch again in that case, but don't loop forever. */
+#define BLACK_SCREEN_MS      1000
+#define BLACK_SCREEN_RETRIES 3
+static void recover_black_screen()
+{
+    static int black_since = 0;
+    static int picture_since = 0;
+    static int retries = 0;
+
+    if (lv_dispsize != 5 || PathDriveMode->zoom != 5 || !Preview_Control || get_halfshutter_pressed())
+    {
+        black_since = picture_since = 0;
+        return;
+    }
+
+    int now = get_ms_clock();
+    int brightness = crop_rec_picture_brightness();
+
+    if (brightness != 0)
+    {
+        black_since = 0;
+        if (!picture_since) picture_since = now;
+        if (now - picture_since > BLACK_SCREEN_MS) retries = 0;
+        return;
+    }
+
+    picture_since = 0;
+    if (!black_since) black_since = now;
+    if (now - black_since < BLACK_SCREEN_MS || retries >= BLACK_SCREEN_RETRIES) return;
+
+    retries++;
+    eosm_boot_log_black_screen();
+    gui_uilock(UILOCK_EVERYTHING);
+    set_zoom(1);
+    wait_lv_frames(10);
+    set_zoom(5);
+    gui_uilock(UILOCK_NONE);
+    black_since = 0;
+}
 
 /* when closing ML menu, check whether we need to refresh the LiveView */
 static unsigned int crop_rec_polling_cbr(unsigned int unused)
@@ -6056,9 +6113,6 @@ static unsigned int crop_rec_polling_cbr(unsigned int unused)
                 gui_uilock(UILOCK_EVERYTHING);
                 int old_zoom = lv_dispsize;
                 set_zoom(lv_dispsize == 1 ? 5 : 1);
-                /* let LiveView settle before switching back; with 1 frame in between, the picture sometimes
-                 * stays black (seen at power on on EOS M: 1 -> 5 -> 1 -> 5 within 130 ms, then Y=0) */
-                wait_lv_frames(LV_SETTLE_FRAMES);
                 set_zoom(old_zoom);
                 gui_uilock(UILOCK_NONE);
                 info_led_off();
@@ -6159,6 +6213,11 @@ static unsigned int crop_rec_polling_cbr(unsigned int unused)
             {
                 CheckPreviewRegsValuesAndForce();
             }
+        }
+
+        if (!lv_dirty && patch_active && CROP_PRESET_MENU && !RECORDING && is_movie_mode())
+        {
+            recover_black_screen();
         }
 
         // FIXME: for now, "More" hacks must be on in order to get wokring preview in 3x3 presets while recording

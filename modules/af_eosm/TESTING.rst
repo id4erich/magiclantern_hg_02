@@ -24,7 +24,9 @@ Seen on an EOS M (2.0.2) with the 15-45 STM, 4.2K 1x3 preset, 12-bit:
 Still to check:
 
 - Maximum clip length.
-- Black screen after power on. One black start was logged: zoom 1 -> 5 -> 1 -> 5 within
-  130 ms, then display on, 24 fps, picture brightness 0; half-shutter and the ML menu did
-  not bring it back. crop_rec now waits 10 frames in x1. Repeat power cycles with Boot log
-  ON: "Y" must stay above 0. If it still happens, try Crop mood -> LV startup delay.
+- Black screen after power on. Five starts were logged, two of them black: display on,
+  24 fps, but average brightness below 1 after the last switch to x5 (a dark scene gives 3).
+  Good starts have the same zoom changes and timing; waiting 0.4 s between them did not
+  help. crop_rec now switches again when the picture is 0 for a second. Check with
+  Boot log ON: does "black picture, switching again" bring Y back above 0? Compare the
+  registers in B*.REG (black) and G*.REG (good).

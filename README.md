@@ -65,7 +65,7 @@ Works in movie mode LiveView. Default: OFF.
 | **AF in crop (x1 switch)** | OFF / ON | OFF | Switches to the x1 view for AF before recording. It had no effect on camera and AF works without it; leave it OFF. |
 | **AF timeout** | 0.5 - 3.0 s | 3.0 s | How long to wait for the AF result. Only used with the x1 switch. |
 | **Debug keys** | OFF / ON | OFF | Shows raw button codes and the AF result, for bug reports. |
-| **Boot log** | OFF / ON | OFF | Logs what LiveView and the display do in the first minute after power on to `ML/LOGS/BOOTLOG.TXT`, to find the cause of a black screen at startup. Works even if EOS M AF is OFF. |
+| **Boot log** | OFF / ON | OFF | Logs what LiveView and the display do in the first minute after power on to `ML/LOGS/BOOTLOG.TXT`, and saves the image registers (`ML/LOGS/*.REG`, 256 KB per start), to find the cause of a black screen at startup. Works even if EOS M AF is OFF. |
 
 On-screen messages:
 
@@ -100,12 +100,14 @@ recording OFF and focus before recording.
 
 #### Black screen after power on
 
-On some starts the screen stays black (also seen before this fork's changes). A boot log of
-such a start shows that the camera keeps running at 24 fps, but the picture is black right
-after crop mood switched LiveView x1 → x5 → x1 → x5 within 0.13 s. crop_rec now waits about
-0.4 s between the last two switches; whether this cures it is not confirmed yet.
-Movie → Crop mood → **LV startup delay** *(advanced, default OFF)* also waits 1.1 s before the
-first switch. None of this is part of release v2.
+On some starts the screen stays black (also seen before this fork's changes). Boot logs show
+that the camera keeps running at 24 fps, but the picture is black (average brightness below 1) after crop mood's last
+switch to x5; good starts go through the same switches. The cause is not known yet. When this
+happens for more than a second, crop_rec now switches LiveView again, up to 3 times. Whether
+this brings the picture back is not confirmed yet, and it is not part of release v2.
+
+Movie → Crop mood → **LV startup delay** *(advanced, default OFF)* waits 1.1 s before the first
+switch to x5. It is an untested experiment.
 
 ### Test results
 

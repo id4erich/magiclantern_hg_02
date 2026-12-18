@@ -17,6 +17,7 @@
 #include <propvalues.h>
 #include <notify_box.h>
 #include "eosm_af_decide.h"
+#include "boot_log.h"
 
 /* crop_rec may not be loaded; ret_0 then */
 extern WEAK_FUNC(ret_0) int crop_rec_is_enabled();
@@ -26,6 +27,7 @@ static CONFIG_INT("eosm_af.x1",      eosm_af_x1, 0);
 static CONFIG_INT("eosm_af.rec",     eosm_af_rec, 0);
 static CONFIG_INT("eosm_af.timeout", eosm_af_timeout, 30);   // 0.1 s units
 static CONFIG_INT("eosm_af.debug",   eosm_af_debug, 0);      // show received keys and state on screen
+static CONFIG_INT("eosm_af.bootlog", eosm_af_bootlog, 0);    // independent of EOS M AF ON/OFF
 
 /* called by mlv_lite and crop_rec: 1 = keep Canon AF working while recording (slower, but AF needs it) */
 int eosm_af_rec_active()
@@ -127,11 +129,12 @@ static void eosm_af_task(void * unused)
 /* sent all the time by Canon code; GMT_OLC_INFO_CHANGED from platform/EOSM.202/gui.h */
 #define GMT_OLC_INFO_CHANGED_EOSM 105
 
-/* debug only: log what the camera really sends, before translation */
+/* debug and boot log: what the camera really sends, before translation */
 static unsigned int eosm_af_raw_cbr(unsigned int ctx)
 {
     struct event * event = (struct event *) ctx;
     int code = event->param;
+    if (code >= 0 && code != GMT_OLC_INFO_CHANGED_EOSM) boot_log_key(code);
     if (eosm_af_enabled && eosm_af_debug && lv && !gui_menu_shown() && code >= 0 && code != GMT_OLC_INFO_CHANGED_EOSM)
         dbg_add(get_halfshutter_pressed() ? "%x*" : "%x", code);
     return 1;
@@ -228,13 +231,27 @@ static struct menu_entry eosm_af_menu[] =
                 .help    = "Show raw button codes, AF result (bug reports).",
                 .help2   = "50=half-press/left 54=right 2a=up 2c=down 2/3=dial, *=shutter held.",
             },
+            {
+                .name    = "Boot log",
+                .priv    = &eosm_af_bootlog,
+                .max     = 1,
+                .help    = "For the black screen after power on: log the first minute to the card.",
+                .help2   = "ML/LOGS/BOOTLOG.TXT. Works even if EOS M AF is OFF.",
+            },
             MENU_EOL
         },
     },
 };
 
+static unsigned int eosm_af_vsync_cbr(unsigned int unused)
+{
+    boot_log_frame();
+    return 0;
+}
+
 static unsigned int eosm_af_init()
 {
+    if (eosm_af_bootlog) boot_log_start();
     menu_add("Focus", eosm_af_menu, COUNT(eosm_af_menu));
     return 0;
 }
@@ -256,6 +273,7 @@ MODULE_PROPHANDLERS_END()
 MODULE_CBRS_START()
     MODULE_CBR(CBR_KEYPRESS_RAW, eosm_af_raw_cbr, 0)
     MODULE_CBR(CBR_KEYPRESS, eosm_af_keypress_cbr, 0)
+    MODULE_CBR(CBR_VSYNC, eosm_af_vsync_cbr, 0)
 MODULE_CBRS_END()
 
 MODULE_CONFIGS_START()
@@ -264,4 +282,5 @@ MODULE_CONFIGS_START()
     MODULE_CONFIG(eosm_af_rec)
     MODULE_CONFIG(eosm_af_timeout)
     MODULE_CONFIG(eosm_af_debug)
+    MODULE_CONFIG(eosm_af_bootlog)
 MODULE_CONFIGS_END()

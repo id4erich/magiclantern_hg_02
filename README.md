@@ -65,6 +65,7 @@ Works in movie mode LiveView. Default: OFF.
 | **AF in crop (x1 switch)** | OFF / ON | OFF | Switches to the x1 view for AF before recording. It had no effect on camera and AF works without it; leave it OFF. |
 | **AF timeout** | 0.5 - 3.0 s | 3.0 s | How long to wait for the AF result. Only used with the x1 switch. |
 | **Debug keys** | OFF / ON | OFF | Shows raw button codes and the AF result, for bug reports. |
+| **Boot log** | OFF / ON | OFF | Logs what LiveView and the display do in the first minute after power on to `ML/LOGS/BOOTLOG.TXT`, to find the cause of a black screen at startup. Works even if EOS M AF is OFF. |
 
 On-screen messages:
 
@@ -96,6 +97,13 @@ recording OFF and focus before recording.
 |---|---|---|
 | Movie → RAW video → **Rec trigger** | OFF | Its half-shutter modes share the button with AF. |
 | Movie → Customize buttons → **Half-Shutter** | OFF | Its zoom and Focus aid functions share the button with AF. |
+
+#### Black screen after power on
+
+On some starts the screen stays black (also seen before this fork's changes); the cause is
+not known yet. Movie → Crop mood → **LV startup delay** *(advanced, default OFF)* waits 1.1 s
+before crop mood switches LiveView to x5. It is an experiment, not a confirmed fix. Neither
+this option nor the boot log is part of release v2.
 
 ### Test results
 

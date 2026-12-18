@@ -21,4 +21,8 @@ Seen on an EOS M (2.0.2) with the 15-45 STM, 4.2K 1x3 preset, 12-bit:
   386 with More, AeWb): no missing frames, every frame decodes, no tearing, bands or
   flicker found.
 
-Still to check: maximum clip length.
+Still to check:
+
+- Maximum clip length.
+- Black screen after power on: turn Boot log ON, compare a black start with a normal one
+  in ML/LOGS/BOOTLOG.TXT, then try Crop mood -> LV startup delay.

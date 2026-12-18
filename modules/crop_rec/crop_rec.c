@@ -78,6 +78,13 @@ static CONFIG_INT("crop.brighten_lv", brighten_lv_method, 0);
 extern WEAK_FUNC(ret_0) int eosm_af_rec_active();
 #define BRIGHTEN_LV_EVF (brighten_lv_method == 1 || eosm_af_rec_active())
 
+/* wait before switching to x5 when LiveView has just started; the screen sometimes stays black at power on */
+static CONFIG_INT("crop.lv_delay", lv_startup_delay, 0);
+int crop_rec_lv_startup_delay()
+{
+    return lv_startup_delay;
+}
+
 static CONFIG_INT("crop.preset_aspect_ratio", crop_preset_ar_menu, 0);
 static int crop_preset_ar = 0;
 #define AR_16_9        (crop_preset_ar == 0)
@@ -5690,6 +5697,15 @@ static struct menu_entry crop_rec_menu[] =
                            "Brighten LV using regisers related to EVF task. Less stable, accurate AF.",
                 .advanced = 1,
             },
+            {
+                .name    = "LV startup delay",
+                .priv    = &lv_startup_delay,
+                .max     = 1,
+                .choices = CHOICES("OFF", "1.1s"),
+                .help    = "Wait before switching to x5 when LiveView starts.",
+                .help2   = "Try this if the screen sometimes stays black after power on.",
+                .advanced = 1,
+            },
             MENU_ADVANCED_TOGGLE,
             MENU_EOL,
         },
@@ -5994,6 +6010,7 @@ static unsigned int crop_rec_polling_cbr(unsigned int unused)
     }
     /* also check at startup */
     static int lv_dirty = 1;
+    static int lv_just_started = 1;
 
     int menu_shown = gui_menu_shown();
     if (lv && menu_shown)
@@ -6001,6 +6018,11 @@ static unsigned int crop_rec_polling_cbr(unsigned int unused)
         lv_dirty = 1;
     }
     
+    if (!lv)
+    {
+        lv_just_started = 1;
+    }
+
     if (!lv || menu_shown || RECORDING_RAW)
     {
         /* outside LV: no need to do anything */
@@ -6080,6 +6102,13 @@ static unsigned int crop_rec_polling_cbr(unsigned int unused)
                 gui_uilock(UILOCK_NONE);
             }
              */
+            if (lv_startup_delay && lv_just_started && lv_dispsize == 1)
+            {
+                gui_uilock(UILOCK_EVERYTHING);
+                msleep(1100);
+                gui_uilock(UILOCK_NONE);
+            }
+            lv_just_started = 0;
              
             if (is_manual_focus())
             {
@@ -7151,6 +7180,7 @@ MODULE_CONFIGS_START()
     MODULE_CONFIG(crop_preset_fps_reduce)
     MODULE_CONFIG(fix_dual_iso_flicker)
     MODULE_CONFIG(brighten_lv_method)
+    MODULE_CONFIG(lv_startup_delay)
     MODULE_CONFIG(Half_Shutter)
     MODULE_CONFIG(SET_button)
     MODULE_CONFIG(INFO_button)

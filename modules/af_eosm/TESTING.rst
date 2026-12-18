@@ -16,4 +16,8 @@ Seen on an EOS M (2.0.2) with the 15-45 STM, 4.2K 1x3 preset, 12-bit:
   all acknowledged (PROP_LV_FOCUS_DONE), but the lens position stays the same.
   In the same run, Canon's AF moved it (9867 -> 9947, 64 -> 150 cm).
 
-Still to check: the automatic override, clip length, and corrupted frames in MLV App.
+- A 25 s clip recorded with release v2 (Small hacks = OFF, EVF) had 612 frames, none
+  missing, evenly spaced.
+
+Still to check: the automatic override, maximum clip length, and corrupted images in
+MLV App.

@@ -106,11 +106,11 @@ Canon EOS M (firmware 2.0.2), EF-M 15-45 STM, 4.2K 1x3 preset, 12-bit:
 |---|---|
 | Release v2, complete zip: boot | works |
 | Half-shutter AF before recording, in x5 | works |
-| Half-shutter AF while recording RAW, in x5 (release v2) | works |
-| AF while recording with Small hacks = OFF and Brighten LV method = EVF set by hand | works |
+| Half-shutter AF while recording RAW, in x5 (release v2), with Small hacks = OFF and Brighten LV method = EVF set by hand | works |
 | AF while recording with both at their defaults (More, AeWb) | not confirmed |
 | Moving the lens with ML commands | does not work |
-| Clip length and corrupted frames with AF while recording | not measured |
+| Dropped frames with AF while recording | none in a 25 s clip (612 frames, 1280x1632, 23.976 fps) |
+| Maximum clip length, image corruption | not checked |
 
 ### Known limits
 
@@ -119,7 +119,8 @@ Canon EOS M (firmware 2.0.2), EF-M 15-45 STM, 4.2K 1x3 preset, 12-bit:
   So there is no button-driven manual focus in this fork, and **rack focus and focus stacking
   don't work with this lens** either. Other lenses are untested.
 - AF while recording needs Canon tasks that crop mood normally stops, so clips may be shorter.
-  Clip length and frame integrity have not been measured.
+  One 25 s clip had no dropped frames; the maximum length and the images themselves
+  have not been checked.
 
 ### Build environment (`docker/`)
 

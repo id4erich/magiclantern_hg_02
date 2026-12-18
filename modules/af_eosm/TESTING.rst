@@ -7,9 +7,9 @@ Seen on an EOS M (2.0.2) with the 15-45 STM, 4.2K 1x3 preset, 12-bit:
 
 - Release v2 (complete zip) boots, and half-shutter AF works in x5, before and
   while recording.
-- AF while recording was seen working with Small hacks = OFF and Brighten LV method =
-  EVF set by hand. Whether the module's automatic override is enough with the
-  defaults (More, AeWb) is NOT confirmed.
+- AF while recording works with Small hacks and Brighten LV method at their defaults
+  (More, AeWb), so the automatic override is enough. It also works with both set by
+  hand (OFF, EVF).
 - The x1 switch does not take effect (zoom stays 5), so it is OFF by default.
 - ML can't move the lens. PROP_LV_LENS_DRIVE_REMOTE (lens_focus) and PROP_LV_FOCUS
   with steps of 16, 64 and 256, both directions, trailing bytes FF FF and 07 00, are
@@ -19,5 +19,5 @@ Seen on an EOS M (2.0.2) with the 15-45 STM, 4.2K 1x3 preset, 12-bit:
 - A 25 s clip recorded with release v2 (Small hacks = OFF, EVF) had 612 frames, none
   missing, evenly spaced.
 
-Still to check: the automatic override, maximum clip length, and corrupted images in
+Still to check: maximum clip length, and corrupted images in
 MLV App.

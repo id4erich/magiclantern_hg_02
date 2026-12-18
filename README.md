@@ -51,9 +51,8 @@ two fingers. Inside it, MENU goes back. If an item marked *advanced* is missing,
 4. Open its submenu and set **AF while recording**: ON.
 5. Record, then hold the half-shutter until "AF OK" appears.
 
-The module is meant to handle Small hacks and Brighten LV method by itself. If AF does not
-work while recording, set them by hand: **Small hacks** = OFF and **Brighten LV method** = EVF.
-That combination is the one confirmed on camera.
+Leave **Small hacks** and **Brighten LV method** at their defaults, the module overrides them
+while recording.
 
 #### Focus → EOS M AF
 
@@ -107,7 +106,7 @@ Canon EOS M (firmware 2.0.2), EF-M 15-45 STM, 4.2K 1x3 preset, 12-bit:
 | Release v2, complete zip: boot | works |
 | Half-shutter AF before recording, in x5 | works |
 | Half-shutter AF while recording RAW, in x5 (release v2), with Small hacks = OFF and Brighten LV method = EVF set by hand | works |
-| AF while recording with both at their defaults (More, AeWb) | not confirmed |
+| The same with both at their defaults (More, AeWb) | works |
 | Moving the lens with ML commands | does not work |
 | Dropped frames with AF while recording | none in a 25 s clip (612 frames, 1280x1632, 23.976 fps) |
 | Maximum clip length, image corruption | not checked |

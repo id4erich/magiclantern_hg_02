@@ -72,7 +72,8 @@ old settings from `ML/SETTINGS`.
 | Focus → **EOS M AF** | **ON** |
 | └ Manual focus keys | Left/Right |
 | └ AF in crop (x1 switch) | ON |
-| └ AF timeout | 1.5s |
+| └ Steps per press | 5-10 for testing (one step may be too small to see) |
+| └ AF timeout | 3.0s |
 | Focus → Focus Settings → Step Size | 1-2 (start small with STM lenses) |
 | Focus → Focus Settings → Step Wait | ON |
 | crop_rec → Customize buttons → **Half-Shutter** | **OFF** (Danne's default "Focus aid" mixes with this module's half-press) |
@@ -107,11 +108,11 @@ Record each test as **pass / fail / different**. Screen recordings of failures h
 
 **T4. ★ Half-shutter AF in an x5 crop preset, before recording**
 - Steps: x5 preset, aim at a subject, short half-press.
-- Expected: view switches to wide x1 → AF runs (focus confirmation) → back to x5, in focus.
+- Expected: view switches to wide x1 → AF runs → back to x5, in focus.
 - Watch: how long x1 stays, and whether the x5 preview is fine afterwards (black or
   garbled). A black screen usually comes back with another half-press.
-- "AF failed" every time: x1 may be switched back to x5 too early, or focus confirmation
-  is not read. Please report it — crop_rec may need a "wait while AF" hook.
+- "AF failed" every time: x1 may be switched back to x5 too early, or no AF result
+  arrives. Please report it — crop_rec may need a "wait while AF" hook.
 - View never switches to x1: the module didn't get the half-press; check the crop_rec
   Half-Shutter setting.
 
@@ -121,8 +122,8 @@ Record each test as **pass / fail / different**. Screen recordings of failures h
 
 **T6. AF failure handling**
 - Steps: x5 preset, before recording, half-press at a plain white wall.
-- Expected: after about 1.5 s "AF failed - use arrows to focus", back to x5.
-  With AF timeout = 3.0s the wait gets longer.
+- Expected: within 3 s "AF failed - use arrows to focus", back to x5.
+  A shorter AF timeout shortens the wait when Canon reports no result.
 
 **T7. Rack focus round trip (core fix)**
 - Steps: in the Focus menu set the rack focus end point with the arrows (e.g. +10 steps),

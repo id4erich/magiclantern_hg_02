@@ -79,15 +79,15 @@ crop_rec is not modified. The core focus fixes (section 7) are applied in `src/`
      own half-press is passed through.
    - Selected arrows: if the lens can be driven, `lens_focus_enqueue_step(±1)` and block.
 3. **AF task**: `set_lv_zoom(1)` → stop if recording started → `SW1(1,0)` → poll
-   `get_focus_confirmation()` every 20 ms up to the timeout → `SW1(0,0)` → hint on
+   `PROP_LV_AF_RESULT` (0 = focused) every 20 ms up to the timeout → `SW1(0,0)` → hint on
    failure → without crop_rec, restore the previous zoom.
 4. **Menu** (Focus → "EOS M AF"): ON/OFF; Manual focus keys OFF / Left-Right / Up-Down
    (default Left-Right); AF in crop (x1 switch) (default ON); AF timeout 0.5-3.0 s
-   (default 1.5 s). Warnings for MF and Movie Servo AF.
+   (default 3.0 s); Steps per press 1-20 (default 1). Warnings for MF and Movie Servo AF.
 
 ### 4.3 Core functions used
 
-`lens_focus_enqueue_step`, `get_focus_confirmation` (EOS M address `0x420F0`),
+`lens_focus_enqueue_step`, `PROP_LV_AF_RESULT` (`FOCUS_CONFIRMATION` only works outside LiveView),
 `is_manual_focus`, `is_continuous_af`, `set_lv_zoom`, `SW1`, and
 `crop_rec_is_enabled` as a weak symbol (0 when crop_rec is not loaded).
 
@@ -104,7 +104,7 @@ crop_rec is not modified. The core focus fixes (section 7) are applied in `src/`
 - Host: `test_decide.c` covers every row of section 3 (passes).
 - Build: `bash docker/build-eosm.sh` produces the EOS M zip with `ML/modules/af_eosm.mo`.
 - Camera (see `modules/af_eosm/TESTING.rst`): frame drops while driving the lens
-  during RAW recording; x1 → AF → x5 round trip; focus confirmation actually set.
+  during RAW recording; x1 → AF → x5 round trip; AF result received.
 - Open risk: crop_rec polling may switch back to x5 before AF locks. If so, crop_rec
   needs a hook to pause while the AF task runs.
 

@@ -22,7 +22,8 @@ own risk.
   per press, also while recording. Needs an electronic lens (EF-M / STM) in AF mode and
   Movie Servo AF disabled.
 - If AF does not confirm focus in time, an on-screen hint points to manual focus.
-- Settings: Manual focus keys, AF in crop (x1 switch), AF timeout (0.5-3.0 s).
+- Settings: Manual focus keys, Steps per press, AF in crop (x1 switch),
+  AF timeout (0.5-3.0 s), Debug keys.
 - Its keys take precedence over crop_rec "Customize buttons". Don't combine it with
   mlv_lite "Rec trigger = Half-shutter".
 

@@ -119,7 +119,7 @@ Canon EOS M (firmware 2.0.2), EF-M 15-45 STM, 4.2K 1x3 preset, 12-bit:
 |---|---|
 | Release v2, complete zip: boot | works |
 | Black screen recovery after power on (release v3 modules) | worked the one time it was needed, in 8 starts |
-| Half-shutter AF while recording RAW with release v3 | not tested again; the AF code is the same as in v2 |
+| Release v3, complete zip: boot, half-shutter AF while recording RAW | works |
 | Half-shutter AF before recording, in x5 | works |
 | Half-shutter AF while recording RAW, in x5 (release v2), with Small hacks = OFF and Brighten LV method = EVF set by hand | works |
 | The same with both at their defaults (More, AeWb), and with Small hacks = ON | works |

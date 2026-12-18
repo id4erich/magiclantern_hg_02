@@ -5,6 +5,7 @@ Not part of README.rst: that file becomes the one-page in-camera help.
 
 Seen on an EOS M (2.0.2) with the 15-45 STM, 4.2K 1x3 preset, 12-bit:
 
+- Release v3 (complete zip) boots, and half-shutter AF works while recording.
 - Release v2 (complete zip) boots, and half-shutter AF works in x5, before and
   while recording.
 - AF while recording works with Small hacks and Brighten LV method at their defaults

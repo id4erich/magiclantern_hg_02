@@ -6114,7 +6114,7 @@ static unsigned int crop_rec_polling_cbr(unsigned int unused)
                 int old_zoom = lv_dispsize;
                 set_zoom(lv_dispsize == 1 ? 5 : 1);
                 set_zoom(old_zoom);
-                /* we go back to x5 below; both logged black screens on EOS M had only about 50 ms in x1 here */
+                /* we go back to x5 below; black screens on EOS M: 2 of 7 starts without this wait, 1 of 30 with a longer x1 */
                 if (old_zoom == 1) wait_lv_frames(10);
                 gui_uilock(UILOCK_NONE);
                 info_led_off();

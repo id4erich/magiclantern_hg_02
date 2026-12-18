@@ -6,8 +6,8 @@ This repository is a fork of Danne's Magic Lantern build
 (the "crop mood" build widely used on the Canon EOS M), forked at commit `7a401f7`.
 All credit for Magic Lantern and the crop_rec / crop mood work goes to the original
 authors. This fork adds focus improvements for the **Canon EOS M** (EOSM.202) on the
-`eosm-af` branch. **On-camera testing has only started** (AF in x5 works; lens drive and
-recording are not confirmed yet) — use at your own risk.
+`eosm-af` branch. **On-camera testing has only started** (AF works
+before and while recording; dial lens drive does not work yet) — use at your own risk.
 
 ### Improvements in this fork
 
@@ -15,8 +15,11 @@ recording are not confirmed yet) — use at your own risk.
 
 - Before recording: half-shutter runs Canon one-shot AF, also in crop_rec presets (x5
   preview), and the result is shown on screen ("AF OK" / "AF failed").
-- While recording in x5, half-shutter AF is blocked by default. "AF while recording"
-  (experimental) lets it through.
+- **AF while recording** (off by default): half-shutter runs Canon AF while recording RAW in
+  x5. Canon's AF needs two things that crop mood normally turns off for speed, so this
+  option overrides them for the clip: mlv_lite "Small hacks" (stops Canon's LiveView tasks)
+  and crop_rec "Brighten LV method" = AeWb (leaves the AF data too dark at 10-12 bit).
+  Expect shorter recording times.
 - Manual focus drive: turn the dial while recording to move the lens ("Dial (REC only)",
   the default), or use Up/Down or the dial all the time. Needs an electronic lens
   (EF-M / STM) in AF mode and Movie Servo AF disabled. Left and Right can't be used: the

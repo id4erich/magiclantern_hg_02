@@ -29,6 +29,12 @@ static CONFIG_INT("eosm_af.timeout", eosm_af_timeout, 30);   // 0.1 s units
 static CONFIG_INT("eosm_af.steps",   eosm_af_steps, 1);      // lens steps per key press / dial click
 static CONFIG_INT("eosm_af.debug",   eosm_af_debug, 0);      // show received keys and state on screen
 
+/* called by mlv_lite and crop_rec: 1 = keep Canon AF working while recording (slower, but AF needs it) */
+int eosm_af_rec_active()
+{
+    return eosm_af_enabled && eosm_af_rec && !is_manual_focus();
+}
+
 enum { KEYS_OFF, KEYS_DIAL_REC, KEYS_UP_DOWN, KEYS_DIAL };
 
 static volatile int af_busy = 0;
@@ -244,8 +250,8 @@ static struct menu_entry eosm_af_menu[] =
                 .name    = "AF while recording",
                 .priv    = &eosm_af_rec,
                 .max     = 1,
-                .help    = "Experimental: let half-shutter run Canon AF while recording in x5.",
-                .help2   = "May hunt or drop frames.",
+                .help    = "Let half-shutter run Canon AF while recording in x5.",
+                .help2   = "Overrides Small hacks and Brighten LV method; slower card writes.",
             },
             {
                 .name    = "AF in crop (x1 switch)",

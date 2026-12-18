@@ -14,5 +14,6 @@ Still to check, with Debug keys = ON:
 
 1. Manual focus keys = Dial, not recording: turning the dial must change "pos".
 2. Record RAW (mlv_lite) and turn the dial: no dropped frames, no stop.
-3. AF while recording = ON: half-press while recording; does AF work, and does
-   the recording survive it?
+3. AF while recording = ON, with Small hacks and Brighten LV method at their
+   defaults (More, AeWb): AF must work while recording. Seen working with the two
+   set by hand (OFF, EVF). Check clip length and corrupted frames in MLV App.

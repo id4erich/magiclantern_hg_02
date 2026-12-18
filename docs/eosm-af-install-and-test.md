@@ -1,7 +1,8 @@
 # EOS M: install and test guide (af_eosm build)
 
-> ⚠️ On-camera testing has only started: AF in x5 works, but driving the lens and the
-> effect on RAW recording are **not confirmed yet**. Keep your working card (e.g. Danne's official build)
+> ⚠️ On-camera testing has only started: AF works in x5 before and while
+> recording. The dial lens drive does **not work yet**, and the effect on recording time and
+> frames is not measured. Keep your working card (e.g. Danne's official build)
 > untouched and use a **separate test SD card**. If anything goes wrong, just put the
 > old card back.
 
@@ -71,7 +72,7 @@ old settings from `ML/SETTINGS`.
 |---|---|
 | Focus → **EOS M AF** | **ON** |
 | └ Manual focus keys | Dial (REC only); use Dial for T2 |
-| └ AF while recording | OFF (ON only for T5b) |
+| └ AF while recording | ON to use AF while recording |
 | └ AF in crop (x1 switch) | OFF |
 | └ Steps per press | 5-10 for testing (one step may be too small to see) |
 | └ AF timeout | 3.0s |
@@ -115,8 +116,9 @@ Record each test as **pass / fail / different**. Screen recordings of failures h
 - Steps (a): AF while recording = OFF, record RAW and half-press.
 - Expected (a): "Manual focus: turn the dial", recording continues.
 - Steps (b): AF while recording = ON, same again.
-- Expected (b): unknown, this is the experiment. Report whether focus moves, whether it
-  hunts, and whether frames are dropped or recording stops.
+- Expected (b): AF runs and shows "AF OK". Small hacks and Brighten LV method are overridden
+  automatically, leave them at their defaults. Report how long the clip lasts and whether
+  MLV App shows corrupted frames.
 
 **T6. AF failure handling**
 - Steps: x5 preset, before recording, half-press at a plain white wall.

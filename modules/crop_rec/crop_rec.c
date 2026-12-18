@@ -74,6 +74,10 @@ extern int BitDepth_Analog;
 
 static CONFIG_INT("crop.brighten_lv", brighten_lv_method, 0);
 
+/* af_eosm: "AF while recording" is enabled; only the EVF method also corrects the AF data */
+extern WEAK_FUNC(ret_0) int eosm_af_rec_active();
+#define BRIGHTEN_LV_EVF (brighten_lv_method == 1 || eosm_af_rec_active())
+
 static CONFIG_INT("crop.preset_aspect_ratio", crop_preset_ar_menu, 0);
 static int crop_preset_ar = 0;
 #define AR_16_9        (crop_preset_ar == 0)
@@ -3797,7 +3801,7 @@ static void FAST engio_write_hook(uint32_t* regs, uint32_t* stack, uint32_t pc)
         // this method seems better in terms of stability, it doesn't produce corrupted frames,
         // but it also affect autofocus when using negative analog gain which makes it inaccurate.
         // (read about the other method for more info.)
-        if ((brighten_lv_method == 0 && RECORDING) || (brighten_lv_method == 0 && RAW_HISTOGRAM_ENABLED))//When RAW histogram is used turn off the temporary 14bit stuff
+        if (!BRIGHTEN_LV_EVF && (RECORDING || RAW_HISTOGRAM_ENABLED))//When RAW histogram is used turn off the temporary 14bit stuff
         {
             //Workaround when small_hacks is set to More in mlv_lite.c
             if ((!Arrows_U_D && INFO_button != 2 && INFO_button != 3 && SET_button != 2 && SET_button != 3) || more_hacks)
@@ -3885,7 +3889,7 @@ static void FAST EngDrvOut_hook(uint32_t* regs, uint32_t* stack, uint32_t pc)
      * affect autofocus data --> the four regisers will adjust autofocus data to the correct brightness too . .
      * --> This way autofocus in 10/11/12-bit will be as accurate as in 14-bit.
      * BTW, these regisers used to achieve 12800 digital ISO from Canon.                                           */
-    if ((brighten_lv_method == 1 && RECORDING) || (brighten_lv_method == 1 && RAW_HISTOGRAM_ENABLED))
+    if (BRIGHTEN_LV_EVF && (RECORDING || RAW_HISTOGRAM_ENABLED))
     {
         if (data == 0xC0F37AE4 || data == 0xC0F37AF0 || data == 0xC0F37AFC || data == 0xC0F37B08) 
         {

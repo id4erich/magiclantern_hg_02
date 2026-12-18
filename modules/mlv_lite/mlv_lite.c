@@ -2271,12 +2271,18 @@ static void (*lvfaceEnd)() = 0;
 static void (*aewbSuspend)() = 0;
 static void (*CartridgeCancel)() = 0;
 
+/* af_eosm: "AF while recording" is enabled; Small hacks would stop the Canon tasks needed by AF */
+extern WEAK_FUNC(ret_0) int eosm_af_rec_active();
+
+/* Small hacks level for the current clip; latched on start, so undoing always matches */
+static int active_small_hacks = 0;
+
 static int more_hacks_are_supported = 0;
 static int CartridgeCancel_works = 0;
 
 int is_more_hacks_selected()
 {
-    if (small_hacks >= 2) return 1;
+    if (small_hacks >= 2 && !eosm_af_rec_active()) return 1;
 
     return 0;
 }
@@ -2292,6 +2298,11 @@ int AeWbTask_Disabled()
 static REQUIRES(RawRecTask)
 void hack_liveview(int unhack)
 {
+    if (!unhack)
+    {
+        active_small_hacks = eosm_af_rec_active() ? 0 : small_hacks;
+    }
+
     if (kill_gd)
     {
         if (!unhack)
@@ -2305,7 +2316,7 @@ void hack_liveview(int unhack)
         }
     }
     
-    if (small_hacks)
+    if (active_small_hacks)
     {
         /* disable canon graphics (gains a little speed) */
         static int canon_gui_was_enabled;
@@ -2387,7 +2398,7 @@ void hack_liveview(int unhack)
                 WillSuspendAeWbTask = 1; // we are going to suspend AeWb task (check code around shutter_blanking_idle in crop_rec.c)
                 wait_lv_frames(1);
 
-                if (small_hacks == 2)
+                if (active_small_hacks == 2)
                 {
                     lvfaceEnd();
                     if (more_hacks == 1)
@@ -2408,7 +2419,7 @@ void hack_liveview(int unhack)
                     //}
                 }
 
-                if (small_hacks == 3 && CartridgeCancel_works) // CartridgeCancel_works: calling CartridgeCancel(); freezes LiveView in some models
+                if (active_small_hacks == 3 && CartridgeCancel_works) // CartridgeCancel_works: calling CartridgeCancel(); freezes LiveView in some models
                 {
                     lvfaceEnd();
                     aewbSuspend();

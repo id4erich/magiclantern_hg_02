@@ -16,6 +16,6 @@ struct eosm_af_state {
 };
 
 enum eosm_af_action eosm_af_decide_halfshutter(const struct eosm_af_state * s);
-int eosm_af_can_drive(const struct eosm_af_state * s);  /* 1 = arrows may drive the lens */
+int eosm_af_usable(const struct eosm_af_state * s);  /* 1 = the module may act at all */
 
 #endif

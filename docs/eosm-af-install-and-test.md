@@ -1,8 +1,8 @@
 # EOS M: install and test guide (af_eosm build)
 
 > ⚠️ On-camera testing has only started: AF works in x5 before and while
-> recording. The Up/Down lens drive is **not confirmed yet**, and the effect on recording time and
-> frames is not measured. Keep your working card (e.g. Danne's official build)
+> recording. ML can't move the lens (see Known limits in the README), and the
+> effect on recording time and frames is not measured. Keep your working card (e.g. Danne's official build)
 > untouched and use a **separate test SD card**. If anything goes wrong, just put the
 > old card back.
 
@@ -13,7 +13,7 @@
 | Camera | Canon EOS M, **firmware 2.0.2** (ML does not run on other versions) |
 | Battery | **Fully charged genuine LP-E12** (never let it die during the firmware update step) |
 | SD card | Fast card for RAW (e.g. SanDisk Extreme Pro), one card only for testing |
-| Lens | **Electronic AF lens** (EF-M 15-45 / 18-55 / 22mm STM, ...). Manual lenses can't test AF or lens drive |
+| Lens | **Electronic AF lens** (EF-M 15-45 / 18-55 / 22mm STM, ...). Manual lenses can't autofocus |
 | Build | `platform/EOSM.202/magiclantern-crop_mood.*.EOSM202.zip` (build with `bash docker/build-eosm.sh`) |
 
 **Check the firmware:** mode dial on Photo (middle) → MENU → wrench tab → **Firmware Ver.**
@@ -61,23 +61,18 @@ old settings from `ML/SETTINGS`.
 
 | Setting | Value | Why |
 |---|---|---|
-| Focus mode | **AF** (not MF) | ML can't move the lens in MF |
+| Focus mode | **AF** (not MF) | AF is off in MF |
 | AF method | **FlexiZone-Single** | most reliable with crop presets |
-| **Movie Servo AF** | **Disable** | ML lens drive is refused while it is on |
-| Continuous AF (photo menu) | Disable | needed for the focus stacking test |
+| **Movie Servo AF** | **Disable** | the module stays inactive while it is on |
 
 ### ML menu
 
 | Where | Value |
 |---|---|
 | Focus → **EOS M AF** | **ON** |
-| └ Manual focus keys | Up/Down (REC only); use Up/Down for T2 |
 | └ AF while recording | ON to use AF while recording |
 | └ AF in crop (x1 switch) | OFF |
-| └ Steps per press | 5-10 for testing (one step may be too small to see) |
 | └ AF timeout | 3.0s |
-| Focus → Focus Settings → Step Size | 1-2 (start small with STM lenses) |
-| Focus → Focus Settings → Step Wait | ON |
 | crop_rec → Customize buttons → **Half-Shutter** | **OFF** (Danne's default "Focus aid" mixes with this module's half-press) |
 | mlv_lite → Rec trigger | OFF (half-shutter trigger can't be combined with this module) |
 
@@ -92,21 +87,8 @@ Record each test as **pass / fail / different**. Screen recordings of failures h
 **T1. Menu warnings**
 - Steps: (a) set Canon focus mode to MF and look at Focus → EOS M AF; (b) back to AF,
   enable Movie Servo AF and look again.
-- Expected: (a) "Set lens/camera to AF for ML focus drive"; (b) "Disable Movie Servo AF".
+- Expected: (a) "Set the camera to AF"; (b) "Disable Movie Servo AF".
   Restore the settings afterwards.
-
-**T2. Up/Down lens drive (before recording)**
-- Steps: Manual focus keys = Up/Down; press Up and Down briefly, a few times each.
-- Expected: "Focus +N (pos ...)" appears, pos changes between presses, and the two
-  directions move focus opposite ways. If pos changes but focus looks the same, raise
-  Steps per press. Set Manual focus keys back to Up/Down (REC only) afterwards.
-
-**T3. ★ Up/Down lens drive while recording (most important)**
-- Steps: 1080p (3x3) preset, record RAW for 30 s, press Up/Down 5-10 times while recording.
-  Repeat with an x5 preset (e.g. 2.5K).
-- Expected: recording does not stop, the indicator never turns red (dropped frames),
-  and the clip plays in MLV App without dropped or corrupted frames.
-- If it fails: use the module with Manual focus keys = OFF, and report which preset failed.
 
 **T4. ★ Half-shutter AF in an x5 crop preset, before recording**
 - Steps: x5 preset, aim at a subject, hold the half-press until focus settles.
@@ -114,7 +96,7 @@ Record each test as **pass / fail / different**. Screen recordings of failures h
 
 **T5. Half-shutter in x5 while recording**
 - Steps (a): AF while recording = OFF, record RAW and half-press.
-- Expected (a): "Manual focus: use Up/Down", recording continues.
+- Expected (a): "AF while recording is OFF", recording continues.
 - Steps (b): AF while recording = ON, same again.
 - Expected (b): AF runs and shows "AF OK". Small hacks and Brighten LV method are overridden
   automatically, leave them at their defaults. Report how long the clip lasts and whether
@@ -122,23 +104,11 @@ Record each test as **pass / fail / different**. Screen recordings of failures h
 
 **T6. AF failure handling**
 - Steps: x5 preset, before recording, half-press at a plain white wall.
-- Expected: "AF failed - focus manually".
-
-**T7. Rack focus round trip (core fix)**
-- Steps: in the Focus menu set the rack focus end point with the arrows (e.g. +10 steps),
-  then run rack focus 5+ times.
-- Expected: the lens goes back and forth between the same two points; it does not drift.
-
-**T8. Focus stacking (core fix, photo mode)**
-- Steps: (a) run a stack with 1 in front / 1 behind; (b) run again and press MENU midway;
-  (c) enable continuous AF and run.
-- Expected: (a) 3 pictures, lens back at the start, "Focus stack done!"; (b) stops, lens
-  returns, drive mode (self-timer etc.) restored; (c) "Please disable continuous AF", and
-  MENU gets you out.
+- Expected: "AF failed".
 
 **T9. Module OFF**
 - Steps: set EOS M AF to OFF.
-- Expected: half-shutter and Up/Down behave like the stock Danne build.
+- Expected: half-shutter behaves like the stock Danne build.
 
 ## 5. If something goes wrong
 
@@ -155,8 +125,8 @@ Please include:
 
 - Lens model
 - Crop preset name and bit depth (10/12/14-bit)
-- Result of T0-T9 (pass / fail / different) and the exact on-screen messages
-- Especially **T3** (dropped frames while recording) and **T5b** (AF while recording)
+- Result of each test (pass / fail / different) and the exact on-screen messages
+- Especially **T5b** (AF while recording)
 
 Note: this build is made from Danne's February 2024 source (`7a401f7`), so it may differ
 slightly from newer official Danne releases.

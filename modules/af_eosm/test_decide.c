@@ -9,10 +9,10 @@ static const struct eosm_af_state base = {
     .movie_mode = 1, .menu_shown = 0, .x1_switch = 1,
 };
 
-static void check(struct eosm_af_state s, enum eosm_af_action action, int drive)
+static void check(struct eosm_af_state s, enum eosm_af_action action, int usable)
 {
     assert(eosm_af_decide_halfshutter(&s) == action);
-    assert(eosm_af_can_drive(&s) == drive);
+    assert(eosm_af_usable(&s) == usable);
 }
 
 int main(void)

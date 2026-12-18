@@ -3,19 +3,16 @@ EOS M AF - testing on camera
 
 Not part of README.rst: that file becomes the one-page in-camera help.
 
-Seen on an EOS M with the 15-45 STM (4.2K 1x3 preset):
+Seen on an EOS M (2.0.2) with the 15-45 STM, 4.2K 1x3 preset, 12-bit:
 
-- Half-shutter AF works in x5 (AF=0).
-- AF while recording = ON works with Small hacks and Brighten LV method at their
-  defaults (More, AeWb).
-- The dial does not move the lens yet (no reaction, cause unknown).
+- Half-shutter AF works in x5, before and while recording.
+- AF while recording was seen working with Small hacks = OFF and Brighten LV method =
+  EVF set by hand. Whether the module's automatic override is enough with the
+  defaults (More, AeWb) is NOT confirmed.
 - The x1 switch does not take effect (zoom stays 5), so it is OFF by default.
-- Left (AE lock) sends the half-shutter code 50 and reports the shutter as held;
-  Right sends only the generic code 54. Neither can be used as a focus key.
+- ML can't move the lens. PROP_LV_LENS_DRIVE_REMOTE (lens_focus) and PROP_LV_FOCUS
+  with steps of 16, 64 and 256, both directions, trailing bytes FF FF and 07 00, are
+  all acknowledged (PROP_LV_FOCUS_DONE), but the lens position stays the same.
+  In the same run, Canon's AF moved it (9867 -> 9947, 64 -> 150 cm).
 
-Still to check, with Debug keys = ON:
-
-1. Record RAW (mlv_lite) and press Up/Down: "pos" must change, no dropped
-   frames, no stop. Holding Down must still open the ML menu.
-2. Manual focus keys = Dial: which codes appear when turning the dial, if any?
-3. AF while recording = ON: clip length, and corrupted frames in MLV App.
+Still to check: the automatic override, clip length, and corrupted frames in MLV App.

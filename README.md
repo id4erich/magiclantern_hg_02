@@ -6,8 +6,8 @@ This repository is a fork of Danne's Magic Lantern build
 (the "crop mood" build widely used on the Canon EOS M), forked at commit `7a401f7`.
 All credit for Magic Lantern and the crop_rec / crop mood work goes to the original
 authors. This fork adds focus improvements for the **Canon EOS M** (EOSM.202) on the
-`eosm-af` branch. **On-camera testing has only started** (AF works
-before and while recording; see [Known limits](#known-limits)) — use at your own risk.
+`eosm-af` branch. Tested on one camera with one lens, see
+[Test results](#test-results) and [Known limits](#known-limits) — use at your own risk.
 
 ### Improvements in this fork
 
@@ -97,6 +97,20 @@ recording OFF and focus before recording.
 |---|---|---|
 | Movie → RAW video → **Rec trigger** | OFF | Its half-shutter modes share the button with AF. |
 | Movie → Customize buttons → **Half-Shutter** | OFF | Its zoom and Focus aid functions share the button with AF. |
+
+### Test results
+
+Canon EOS M (firmware 2.0.2), EF-M 15-45 STM, 4.2K 1x3 preset, 12-bit:
+
+| Test | Result |
+|---|---|
+| Release v2, complete zip: boot | works |
+| Half-shutter AF before recording, in x5 | works |
+| Half-shutter AF while recording RAW, in x5 (release v2) | works |
+| AF while recording with Small hacks = OFF and Brighten LV method = EVF set by hand | works |
+| AF while recording with both at their defaults (More, AeWb) | not confirmed |
+| Moving the lens with ML commands | does not work |
+| Clip length and corrupted frames with AF while recording | not measured |
 
 ### Known limits
 

@@ -5,7 +5,8 @@ Not part of README.rst: that file becomes the one-page in-camera help.
 
 Seen on an EOS M (2.0.2) with the 15-45 STM, 4.2K 1x3 preset, 12-bit:
 
-- Half-shutter AF works in x5, before and while recording.
+- Release v2 (complete zip) boots, and half-shutter AF works in x5, before and
+  while recording.
 - AF while recording was seen working with Small hacks = OFF and Brighten LV method =
   EVF set by hand. Whether the module's automatic override is enough with the
   defaults (More, AeWb) is NOT confirmed.

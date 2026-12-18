@@ -1,6 +1,6 @@
 # EOS M: install and test guide (af_eosm build)
 
-> ⚠️ On-camera testing has only started: AF works in x5 before and while
+> ⚠️ Tested on one EOS M with one lens (15-45 STM): AF works in x5 before and while
 > recording. ML can't move the lens (see Known limits in the README), and the
 > effect on recording time and frames is not measured. Keep your working card (e.g. Danne's official build)
 > untouched and use a **separate test SD card**. If anything goes wrong, just put the

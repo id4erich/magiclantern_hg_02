@@ -24,10 +24,12 @@ Seen on an EOS M (2.0.2) with the 15-45 STM, 4.2K 1x3 preset, 12-bit:
 Still to check:
 
 - Maximum clip length.
-- Black screen after power on. Five starts were logged, two of them black: display on,
-  24 fps, but average brightness below 1 after the last switch to x5 (a dark scene gives 3).
-  Good starts have the same zoom changes and timing; waiting 0.4 s between them did not
-  help. crop_rec now switches again when the picture is 0 for a second. With that version,
-  12 more logged starts were all good, so the recovery itself has never run yet. Check with
-  Boot log ON: does "black picture, switching again" bring Y back above 0? Compare the
-  registers in B*.REG (black) and G*.REG (good).
+- Black screen after power on. 29 starts were logged, two of them black: display on,
+  24 fps, but average brightness below 1 after the last switch to x5 (a dark scene gives 2).
+  Time in x1 before that switch: about 50 ms in 7 starts (2 black), over 200 ms in 22
+  (none black). Suggestive, not proven. An earlier 0.4 s wait was in x5 by mistake, so it
+  tested nothing. crop_rec now waits 10 frames in x1. Check with Boot log ON that x1 lasts
+  over 300 ms and that no start is black.
+- If a picture is still black for a second, crop_rec switches again. This has never run yet:
+  does "black picture, switching again" bring Y back above 0? Compare the registers in
+  B*.REG (black) and G*.REG (good).
